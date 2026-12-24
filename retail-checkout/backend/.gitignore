@@ -1,0 +1,10 @@
+# 环境变量（含真实数据库密码，禁止提交）
+.env
+.env.*
+!.env.example
+
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

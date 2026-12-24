@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零售商品识别结算系统 · 零基础开发教程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F8FA; --card:#FFFFFF; --line:#EBEBEB; --ink:#111318; --sub:#6B6B6B;
+  --muted:#9AA0AA; --black:#000000; --green:#10B981; --greenbg:#ECFDF5;
+  --red:#FF4D4F; --redbg:#FFF1F0; --blue:#2563EB; --amber:#B45309; --amberbg:#FFFBEB;
+  --codebg:#1E2229; --codeink:#E6E9EF; --soft:#F2F3F5; --radius:12px;
+  --font:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',Consolas,Monaco,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+#progress{position:fixed;top:0;left:0;height:3px;background:var(--green);width:0;z-index:999;transition:width .1s}
+a{color:inherit;text-decoration:none}
+
+/* ===== 顶部条 ===== */
+.topbar{position:sticky;top:0;z-index:100;height:56px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 26px;gap:14px}
+.topbar .logo{width:26px;height:26px;border:2px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;transform:rotate(45deg)}
+.topbar .logo span{transform:rotate(-45deg)}
+.topbar b{font-size:14px;letter-spacing:.5px}
+.topbar .tag{margin-left:auto;font-size:12px;color:var(--sub);font-family:var(--mono)}
+
+/* ===== 布局 ===== */
+.layout{display:flex;max-width:1400px;margin:0 auto;align-items:flex-start}
+.sidebar{position:sticky;top:56px;width:250px;flex:0 0 250px;height:calc(100vh - 56px);overflow-y:auto;padding:26px 14px 60px 22px;border-right:1px solid var(--line)}
+.sidebar .grp{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1.5px;margin:22px 0 8px;padding-left:8px;text-transform:uppercase}
+.sidebar a{display:block;padding:7px 10px;border-radius:8px;color:var(--sub);font-size:13.5px;margin:2px 0;transition:.15s}
+.sidebar a:hover{background:var(--soft);color:var(--ink)}
+.sidebar a.on{background:var(--ink);color:#fff;font-weight:500}
+.main{flex:1;min-width:0;padding:0 46px 100px}
+
+/* ===== 封面 ===== */
+.hero{padding:64px 0 44px;border-bottom:1px solid var(--line);margin-bottom:44px}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-family:var(--mono);color:var(--green);background:var(--greenbg);padding:6px 12px;border-radius:20px;font-weight:500}
+.hero h1{font-size:46px;line-height:1.25;letter-spacing:-1px;margin:20px 0 14px;font-weight:900}
+.hero h1 em{font-style:normal;color:var(--green)}
+.hero p.lead{font-size:17px;color:var(--sub);max-width:720px;margin:0 0 28px}
+.hero .stack{display:flex;flex-wrap:wrap;gap:8px}
+.hero .stack span{font-family:var(--mono);font-size:12px;padding:6px 11px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.hero .meta{display:flex;gap:34px;margin-top:34px;font-size:13px}
+.hero .meta div{color:var(--muted)}
+.hero .meta b{display:block;color:var(--ink);font-size:14px;margin-top:2px}
+
+/* ===== 章节 ===== */
+section{margin:0 0 62px;scroll-margin-top:70px}
+.chap{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.chap .num{font-family:var(--mono);font-size:13px;font-weight:700;color:#fff;background:var(--ink);width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.chap h2{font-size:27px;margin:0;font-weight:900;letter-spacing:-.5px}
+h3{font-size:19px;margin:34px 0 12px;font-weight:700;padding-left:12px;border-left:3px solid var(--green)}
+h4{font-size:15px;margin:22px 0 8px;font-weight:700}
+p{margin:10px 0}
+.sec-intro{color:var(--sub);font-size:15px;margin-bottom:20px}
+
+/* ===== 提示框 ===== */
+.box{border-radius:10px;padding:14px 18px 14px 46px;margin:16px 0;font-size:14px;position:relative;border:1px solid transparent}
+.box:before{position:absolute;left:16px;top:13px;font-weight:900;font-size:15px}
+.box.tip{background:var(--greenbg);border-color:#C6F3DF}
+.box.tip:before{content:'💡';}
+.box.note{background:#EFF6FF;border-color:#D5E6FF}
+.box.note:before{content:'📌';}
+.box.warn{background:var(--amberbg);border-color:#FDE9B8}
+.box.warn:before{content:'⚠️';}
+.box.err{background:var(--redbg);border-color:#FFD4D4}
+.box.err:before{content:'⛔';}
+.box b{font-weight:700}
+
+/* ===== 代码块 ===== */
+.code{position:relative;background:var(--codebg);border-radius:10px;margin:16px 0;overflow:hidden;border:1px solid #2c313a}
+.code .bar{display:flex;align-items:center;padding:9px 14px;background:#171b21;border-bottom:1px solid #2c313a;font-family:var(--mono);font-size:11.5px;color:#8b94a3}
+.code .bar .dots{display:flex;gap:6px;margin-right:10px}
+.code .bar .dots i{width:9px;height:9px;border-radius:50%;background:#3a414c}
+.code .bar .fn{color:#c9d1dc}
+.code .bar .cp{margin-left:auto;cursor:pointer;color:#7b8593;user-select:none}
+.code .bar .cp:hover{color:#fff}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.7;color:var(--codeink)}
+.code pre code{font-family:inherit}
+.tk-kw{color:#ff7b9c}.tk-st{color:#a5e075}.tk-cm{color:#6b7686;font-style:italic}.tk-fn{color:#7cc7ff}.tk-nu{color:#ffb86b}.tk-bi{color:#ff9d6b}
+.inline{font-family:var(--mono);background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:12.5px;color:#c0392b}
+
+/* ===== 表格 ===== */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#FAFAFB;font-weight:700;font-size:12.5px;color:var(--sub)}
+tr:last-child td{border-bottom:none}
+td code{font-family:var(--mono);font-size:12px;color:#c0392b;background:var(--soft);padding:1px 5px;border-radius:4px}
+
+/* ===== 步骤 ===== */
+.steps{counter-reset:st;margin:16px 0}
+.step{position:relative;padding:0 0 20px 46px;border-left:2px solid var(--line);margin-left:14px}
+.step:last-child{border-left-color:transparent}
+.step:before{counter-increment:st;content:counter(st);position:absolute;left:-15px;top:-3px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step h4{margin:2px 0 6px}
+
+/* ===== 流程图 ===== */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:20px 0}
+.flow .node{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center;font-size:12.5px;font-weight:600;position:relative}
+.flow .num{font-family:var(--mono);color:var(--green);font-size:11px}
+.step-arrow{display:flex;align-items:center;color:var(--muted);font-size:18px;padding:0 6px}
+
+/* ===== 界面还原（设计稿风格）===== */
+.mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);margin:18px 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.mock .chrome{height:30px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 12px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.scr-top{height:38px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px}
+.scr-logo{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700}
+.scr-logo i{width:14px;height:14px;border:2px solid var(--ink);border-radius:4px;display:inline-block;transform:rotate(45deg)}
+.snav{margin:0 auto;display:flex;background:var(--soft);border-radius:20px;padding:3px;gap:2px}
+.tab{font-size:10.5px;padding:4px 12px;border-radius:16px;color:var(--sub)}
+.tab.on{background:var(--ink);color:#fff}
+.scr-right{font-size:10px;color:var(--muted);font-family:var(--mono);margin-left:auto}
+.mock-body{padding:16px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h5{margin:0 0 12px;font-size:12.5px;font-weight:700}
+.pill{display:inline-block;font-size:10px;padding:3px 8px;border-radius:12px;background:#E8F7EF;color:var(--green);font-weight:600}
+.cam{background:#1c1f24;border-radius:8px;height:150px;position:relative;display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:11px;flex-direction:column;gap:8px;text-align:center}
+.cam .corner{position:absolute;width:16px;height:16px;border:1.5px solid #4b5563}
+.c1{top:12px;left:12px;border-right:none;border-bottom:none}.c2{top:12px;right:12px;border-left:none;border-bottom:none}
+.c3{bottom:12px;left:12px;border-right:none;border-top:none}.c4{bottom:12px;right:12px;border-left:none;border-top:none}
+.btn{background:var(--black);color:#fff;border-radius:7px;padding:9px 12px;font-size:11.5px;text-align:center;font-weight:500}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.green{background:var(--green)}
+.btn.sm{padding:7px 12px;font-size:10.5px}
+.qty{display:inline-flex;align-items:center;gap:8px;background:#F2F3F5;border-radius:20px;padding:3px 9px;font-family:var(--mono);font-size:11px}
+.mini-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}
+.thumb{width:30px;height:30px;border-radius:6px;background:#EEF1F4;display:flex;align-items:center;justify-content:center;font-size:8px;color:#8b94a3;flex:0 0 auto}
+.grow{flex:1}
+.mono{font-family:var(--mono)}
+.right{text-align:right}
+.green{color:var(--green)}.red{color:var(--red)}.sub{color:var(--sub)}.muted{color:var(--muted)}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.screen{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;margin:18px 0;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.screen .cap{background:#FAFAFB;border-bottom:1px solid var(--line);padding:9px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.screen .cap .i{width:18px;height:18px;border-radius:5px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px}
+.screen .body{padding:14px}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:11px}
+.shead .pill{background:#F2F3F5;border-radius:6px;padding:3px 8px;color:var(--sub)}
+.shead .pill.black{background:var(--ink);color:#fff}
+.tabs{display:flex;justify-content:center;gap:4px;background:#F7F8FA;border-radius:8px;padding:3px;margin-bottom:14px}
+.tabs span{padding:5px 14px;border-radius:6px;font-size:11px;color:var(--sub)}
+.tabs span.a{background:#fff;border:1px solid var(--line);font-weight:700;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi .k{border:1px solid var(--line);border-radius:9px;padding:12px;font-size:10px;color:var(--sub)}
+.kpi .k b{display:block;font-size:17px;color:var(--ink);font-family:var(--mono);margin:5px 0 2px}
+.bar{display:flex;align-items:flex-end;gap:14px;height:105px;padding:0 4px;border-bottom:1px solid var(--line)}
+.bar i{flex:1;background:#22262c;border-radius:3px 3px 0 0;display:block}
+.bar i.g{background:var(--green)}
+.tbl{width:100%;font-size:10px;border-collapse:collapse}
+.tbl th{background:#F7F8FA;padding:7px 6px;text-align:left;color:var(--sub);font-weight:500}
+.tbl td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:10px;color:var(--sub);margin-bottom:4px}
+.field input{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:10.5px;background:#FBFCFD;color:#333}
+.btn{display:block;width:100%;text-align:center;background:var(--ink);color:#fff;border-radius:7px;padding:8px;font-size:11px;font-weight:500;margin-top:6px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.chip{display:inline-block;background:var(--greenbg);color:var(--green);border-radius:20px;padding:2px 9px;font-size:9.5px;font-weight:500}
+.cam{background:#1c2026;border-radius:10px;height:190px;position:relative;margin:10px 0;color:#8b94a3;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;gap:8px}
+.cam .corner{position:absolute;width:18px;height:18px;border:1.5px solid #4a515c}
+.cam .c1{top:12px;left:12px;border-right:none;border-bottom:none}.cam .c2{top:12px;right:12px;border-left:none;border-bottom:none}
+.cam .c3{bottom:12px;left:12px;border-right:none;border-top:none}.cam .c4{bottom:12px;right:12px;border-left:none;border-top:none}
+.cam .dash{border:1px dashed #4a515c;padding:16px 20px;border-radius:8px;text-align:center;line-height:1.7}
+.cam .live{position:absolute;bottom:12px;left:14px;font-family:var(--mono);font-size:8px;background:#000;padding:3px 6px;border-radius:4px}
+.detect{background:#E9EBEF;height:190px;border-radius:10px;position:relative;margin:10px 0;display:flex;align-items:center;justify-content:center;color:#aeb4bd;font-size:24px;font-weight:700;letter-spacing:4px}
+.dbox{position:absolute;border:2px solid var(--green);border-radius:4px}
+.dbox span{position:absolute;top:-16px;left:0;background:var(--green);color:#fff;font-size:8px;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.payrow{display:flex;gap:6px;margin:10px 0}
+.payrow span{flex:1;text-align:center;border:1px solid var(--line);border-radius:6px;padding:7px 4px;font-size:10px;background:#F7F8FA}
+.payrow span.a{background:var(--ink);color:#fff}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:18px 0}
+.flow .n{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:500;text-align:center}
+.flow .n.hi{background:var(--ink);color:#fff;border-color:var(--ink)}
+.flow .ar{color:var(--muted);font-size:15px}
+.flow .n small{display:block;font-family:var(--mono);font-size:9px;color:var(--muted);font-weight:400}
+.flow .n.hi small{color:#aab0ba}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px}
+.card .t{font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card .t i{width:22px;height:22px;border-radius:6px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-style:normal}
+ul.clean{padding-left:20px;margin:8px 0}
+ul.clean li{margin:5px 0}
+.backtop{position:fixed;right:24px;bottom:24px;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;border:none;cursor:pointer;font-size:18px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.backtop.show{opacity:1;pointer-events:auto}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:1000px){.sidebar{display:none}.main{padding:0 22px 80px}.hero h1{font-size:34px}.grid2,.two-col{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== 作用 / 为什么 说明卡 ===== */
+.why{border-left:3px solid var(--green);background:#F8FCFA;border-radius:0 8px 8px 0;padding:11px 16px 12px;margin:16px 0 0;font-size:13.5px;line-height:1.7}
+.why p{margin:0;color:#374151}
+.why p+p{margin-top:6px}
+.why .lbl{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:4px;margin-right:8px;vertical-align:1px}
+.why .lbl.act{background:#E8F7EF;color:#0E9F6E}
+.why .lbl.why2{background:#EEF2FF;color:#4F46E5}
+.why+.code{margin-top:8px}
+
+/* ===== 作用 / 为什么 说明卡 ===== */
+.why{border-left:3px solid var(--green);background:#F8FCFA;border-radius:0 8px 8px 0;padding:11px 16px 12px;margin:16px 0 0;font-size:13.5px;line-height:1.7}
+.why p{margin:0;color:#374151}
+.why p+p{margin-top:6px}
+.why .lbl{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:4px;margin-right:8px;vertical-align:1px}
+.why .lbl.act{background:#E8F7EF;color:#0E9F6E}
+.why .lbl.why2{background:#EEF2FF;color:#4F46E5}
+.why+.code{margin-top:8px}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="topbar">
+  <div class="logo"><span>结</span></div>
+  <b>零售商品识别结算系统 · 开发教程</b>
+  <span class="tag">零基础 / 从零到部署</span>
+</div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="grp">开始</div>
+    <a href="#sec0">0 · 你将做出什么</a>
+    <a href="#sec1">1 · 环境准备</a>
+    <a href="#sec2">2 · 需求与界面拆解</a>
+    <div class="grp">核心开发</div>
+    <a href="#sec3">3 · 数据库设计</a>
+    <a href="#sec4">4 · 后端 FastAPI</a>
+    <a href="#sec5">5 · 前端 Vue 3</a>
+    <a href="#sec6">6 · 前后端联调</a>
+    <div class="grp">交付</div>
+    <a href="#sec7">7 · Docker 部署</a>
+    <a href="#sec8">8 · 运行验证与排错</a>
+    <a href="#sec9">附录 · 速查表</a>
+  </aside>
+
+  <main class="main">
+    <!-- ============ 封面 ============ -->
+    <div class="hero">
+      <span class="kicker">● BEGINNER-FRIENDLY TUTORIAL</span>
+      <h1>零售商品识别结算系统<br><em>从零到部署</em>开发教程</h1>
+      <p class="lead">这是一份写给零基础学习者的完整开发流程文档。你将从安装环境开始，一步步完成数据库设计、后端接口、前端界面，直到用 Docker 一键部署。所有代码都可以直接照着敲，并严格还原了设计稿的四屏界面。</p>
+      <div class="stack">
+        <span>Vue 3</span><span>Vite</span><span>TypeScript</span><span>Pinia</span><span>Axios</span>
+        <span>Python 3.11</span><span>FastAPI</span><span>SQLAlchemy</span><span>MySQL 8.0</span><span>Docker</span>
+      </div>
+      <div class="meta">
+        <div>适用人群<b>零基础 / 转行 / 学生</b></div>
+        <div>前置知识<b>会用命令行即可</b></div>
+        <div>最终成果<b>四屏可运行 Web 系统</b></div>
+        <div>识别方案<b>Mock 可跑通 + 模型可接入</b></div>
+      </div>
+    </div>
+
+    <!-- ============ 第 0 章 ============ -->
+    <section id="sec0">
+      <div class="chap"><div class="num">00</div><h2>你将做出什么</h2></div>
+      <p class="sec-intro">先建立全局印象。这套系统是一个<B>门店收银场景</B>的 Web 应用：店员用摄像头或上传照片识别商品，系统自动匹配价格并入账，改数量、选支付方式、结算，最后在报表里看销售额和利润。整个应用一共 <b>4 个页面</b>。</p>
+
+      <h3>核心业务主链路</h3>
+      <p>先记住这条主线，后面所有代码都是围绕它展开的。教程会优先把它跑通，再补充边角功能。</p>
+      <div class="flow">
+        <div class="n">拍照 / 传图<small>camera / upload</small></div><div class="ar">→</div>
+        <div class="n hi">识别商品<small>recognize</small></div><div class="ar">→</div>
+        <div class="n">自动入账<small>bill items</small></div><div class="ar">→</div>
+        <div class="n">改数量<small>patch qty</small></div><div class="ar">→</div>
+        <div class="n hi">结算<small>checkout</small></div><div class="ar">→</div>
+        <div class="n">报表更新<small>reports</small></div><div class="ar">→</div>
+        <div class="n">库存扣减<small>stock / sold</small></div>
+      </div>
+      <div class="why"><p><span class="lbl act">作用</span>把"拍照/传图 → 识别 → 自动入账 → 改数量 → 结算 → 报表 → 库存扣减"串成一条端到端业务路线。</p><p><span class="lbl why2">为什么</span>这是整个系统的业务主干，四个页面和所有接口都挂在这条线上；先跑通它等于把项目骨架立起来，边角功能只是往外挂叶子，不会一开始就陷进细节里。</p></div>
+      <div class="box tip"><b>学习建议：</b>零基础不要一上来就纠结识别算法。本教程先用 <b>mock 识别服务</b>（假数据）把全流程跑通，等界面和接口都顺了，最后再把 YOLO11 真模型接进去。这是最省时间的路径。</div>
+
+      <h3>四屏界面（对照设计稿还原）</h3>
+      <p>下面是按照 PDF 设计稿 1:1 还原的界面结构示意。你最终做出的页面就应该长这样。四个页面共用同一套顶部导航。</p>
+
+      <!-- 界面1 -->
+      <div class="screen">
+        <div class="cap"><span class="i">1</span>结算台 · 摄像头识别（对应设计稿第 2 页）</div>
+        <div class="scr-top">
+          <div class="scr-logo"><i></i>识结 · 智能结算</div>
+          <div class="snav"><span class="tab on">结算台</span><span class="tab">商品管理</span><span class="tab">经营报表</span></div>
+          <div class="scr-right">朝阳路店 · 收银员 02</div>
+        </div>
+        <div class="mock-body">
+          <div class="grid2">
+            <div class="panel">
+              <h5 style="display:flex;justify-content:space-between">商品识别 <span class="pill">● 摄像头已就绪</span></h5>
+              <div class="tabs"><span class="tab on">摄像头</span><span class="tab">上传图片</span></div>
+              <div class="cam">
+                <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+                <div class="dash">将商品放入取景框，点击拍照识别<br>支持一次识别多件商品，识别后自动匹配商品价格</div>
+                <div class="live">实时画面 · 1280 × 720</div>
+              </div>
+              <div style="display:flex;gap:8px"><div class="btn ghost" style="flex:0 0 34%">⬆ 上传图片识别</div><div class="btn" style="flex:1">拍照识别并加入账单</div></div>
+              <div style="display:flex;align-items:center;gap:9px;background:#F7F8FA;border-radius:8px;padding:9px;margin-top:12px">
+                <div class="thumb">矿泉水</div>
+                <div class="grow"><div style="font-size:11px;font-weight:600">农夫山泉 饮用天然水 550ml</div><div class="sub" style="font-size:9px">条码 6901234567890 · 匹配度 98.7% · ¥2.00</div></div>
+                <span class="chip">✓ 已自动加入账单</span>
+              </div>
+              <div class="muted" style="font-size:9px;margin-top:8px">识别结果自动匹配商品价格并加入账单，可继续识别下一件</div>
+            </div>
+            <div class="panel">
+              <h5 style="display:flex;justify-content:space-between">当前账单 <span class="muted mono" style="font-size:9px">#A022 · 收银台 01</span></h5>
+              <div class="mini-row"><div class="thumb">矿泉水</div><div class="grow">农夫山泉 550ml<div class="sub" style="font-size:9px">¥2.00 / 瓶</div></div><div class="qty">− 2 +</div><div class="right" style="min-width:42px"><span class="muted" style="font-size:8px">小计</span><div class="mono">¥4.00</div></div></div>
+              <div class="mini-row"><div class="thumb">柠檬茶</div><div class="grow">维他柠檬茶 250ml<div class="sub" style="font-size:9px">¥4.50 / 盒</div></div><div class="qty">− 1 +</div><div class="right" style="min-width:42px"><span class="muted" style="font-size:8px">小计</span><div class="mono">¥4.50</div></div></div>
+              <div style="font-size:10px;padding:10px 0">商品件数 <span class="right mono">3 件</span><br>商品小计 <span class="right mono">¥8.50</span></div>
+              <div class="divider"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:12px">合计 <span class="mono" style="font-size:19px">¥ 8.50</span></div>
+              <div class="btn" style="margin-top:12px">结算</div>
+              <div class="btn ghost">拿走当前商品，继续识别</div>
+              <div class="muted" style="font-size:8.5px;text-align:center;margin-top:8px">结算后账单自动归档；拿走商品可从当前账单移除并继续识别</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 界面2 -->
+      <div class="screen">
+        <div class="cap"><span class="i">2</span>上传图片识别与结算（对应设计稿第 3 页）</div>
+        <div class="scr-top">
+          <div class="scr-logo"><i></i>识结 · 智能结算</div>
+          <div class="snav"><span class="tab on">结算台</span><span class="tab">商品管理</span><span class="tab">经营报表</span></div>
+          <div class="scr-right">朝阳路店 · 收银员 02</div>
+        </div>
+        <div class="mock-body">
+          <div class="grid2">
+            <div class="panel">
+              <h5 style="display:flex;justify-content:space-between">上传图片识别 <span class="pill">支持批量识别</span></h5>
+              <div class="detect">商品照片
+                <div class="dbox" style="left:6%;top:14%;width:26%;height:72%"><span>矿泉水 98%</span></div>
+                <div class="dbox" style="left:37%;top:22%;width:26%;height:64%"><span>柠檬茶 96%</span></div>
+                <div class="dbox" style="left:69%;top:10%;width:26%;height:78%"><span>方便面 94%</span></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center"><div class="btn ghost" style="flex:0 0 34%">⬆ 重新上传图片</div><div style="flex:1;background:var(--greenbg);border:1px solid #C6F3DF;border-radius:7px;padding:9px;font-size:10.5px;color:var(--green)">✓ 识别完成，3 件商品已自动加入账单</div></div>
+              <h5 style="margin:14px 0 6px">已自动入账（3）<span class="muted" style="float:right;font-size:9px;font-weight:400">识别后自动入账单</span></h5>
+              <div class="mini-row"><span style="color:var(--ink)">☑</span><div class="grow">农夫山泉 550ml</div><span class="mono sub" style="font-size:9px">98% · ¥2.00</span></div>
+              <div class="mini-row"><span style="color:var(--ink)">☑</span><div class="grow">维他柠檬茶 250ml</div><span class="mono sub" style="font-size:9px">96% · ¥4.50</span></div>
+              <div class="mini-row"><span style="color:var(--ink)">☑</span><div class="grow">康师傅红烧牛肉面</div><span class="mono sub" style="font-size:9px">94% · ¥3.50</span></div>
+            </div>
+            <div class="panel">
+              <h5 style="display:flex;justify-content:space-between">当前账单 <span class="muted mono" style="font-size:9px">#A023 · 收银台 01</span></h5>
+              <div class="mini-row"><div class="thumb">矿泉水</div><div class="grow">农夫山泉 550ml<div class="sub" style="font-size:9px">¥2.00 / 瓶 · ×2</div></div><div class="mono">¥4.00</div></div>
+              <div class="mini-row"><div class="thumb">柠檬茶</div><div class="grow">维他柠檬茶 250ml<div class="sub" style="font-size:9px">¥4.50 / 盒 · ×1</div></div><div class="mono">¥4.50</div></div>
+              <div class="mini-row"><div class="thumb">方便面</div><div class="grow">康师傅红烧牛肉面<div class="sub" style="font-size:9px">¥3.50 / 桶 · ×1</div></div><div class="mono">¥3.50</div></div>
+              <div style="font-size:10px;margin-top:12px;margin-bottom:2px">支付方式</div>
+              <div class="payrow"><span class="a">微信支付</span><span>支付宝</span><span>现金</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:12px;margin-top:14px">应收合计 <span class="mono" style="font-size:19px">¥ 12.00</span></div>
+              <div class="btn" style="margin-top:10px">确认结算</div>
+              <div class="btn ghost">拿走当前商品，继续识别</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 界面3 -->
+      <div class="screen">
+        <div class="cap"><span class="i">3</span>商品管理（对应设计稿第 4 页）</div>
+        <div class="scr-top">
+          <div class="scr-logo"><i></i>识结 · 智能结算</div>
+          <div class="snav"><span class="tab">结算台</span><span class="tab on">商品管理</span><span class="tab">经营报表</span></div>
+          <div class="scr-right">朝阳路店 · 收银员 02</div>
+        </div>
+        <div class="mock-body">
+          <div class="grid2">
+            <div class="panel">
+              <h5 style="display:flex;justify-content:space-between">商品列表 <span class="muted" style="font-size:9px;font-weight:400">共 128 件商品</span></h5>
+              <div style="display:flex;gap:7px;margin-bottom:10px"><div class="field" style="flex:1;margin:0"><input value="🔍 搜索商品名称或条码"></div><div class="field" style="flex:1;margin:0"><input value="全部分类"></div><div class="btn sm" style="margin:0;flex:0 0 auto">＋ 新增商品</div></div>
+              <table class="tbl"><thead><tr><th>商品名称</th><th>条码</th><th>分类</th><th>售价</th><th>进货价</th><th>入库/已售</th><th>操作</th></tr></thead><tbody>
+                <tr><td>农夫山泉 550ml</td><td class="mono">690123…</td><td>饮料</td><td class="mono">¥2.00</td><td class="mono">¥1.20</td><td class="mono">240 / 86</td><td>✏️</td></tr>
+                <tr><td>维他柠檬茶 250ml</td><td class="mono">690123…</td><td>饮料</td><td class="mono">¥4.50</td><td class="mono">¥2.90</td><td class="mono">180 / 52</td><td>✏️</td></tr>
+                <tr><td>康师傅红烧牛肉面</td><td class="mono">690123…</td><td>食品</td><td class="mono">¥3.50</td><td class="mono">¥2.10</td><td class="mono">320 / 118</td><td>✏️</td></tr>
+                <tr><td>乐事薯片原味 75g</td><td class="mono">690123…</td><td>零食</td><td class="mono">¥6.00</td><td class="mono">¥3.60</td><td class="mono">150 / 47</td><td>✏️</td></tr>
+              </tbody></table>
+              <div class="muted" style="font-size:9px;margin-top:10px">显示 5 / 128 条商品　·　上一页 1 2 3 下一页</div>
+            </div>
+            <div class="panel">
+              <h5>新增商品</h5>
+              <div class="muted" style="font-size:9px;margin-bottom:10px">录入商品自动加入识别库与价格库</div>
+              <div class="field"><label>商品名称</label><input placeholder="如：农夫山泉 550ml"></div>
+              <div class="field"><label>商品条码</label><input placeholder="扫码或手动输入"></div>
+              <div class="field"><label>商品分类</label><input placeholder="饮料 / 食品 / 零食"></div>
+              <div class="field"><label>销售单价</label><input placeholder="¥ 0.00"></div>
+              <div class="field"><label>进货价</label><input placeholder="¥ 0.00"></div>
+              <div class="field"><label>入库数量</label><input value="0"></div>
+              <div class="btn">保存商品</div><div class="btn ghost">取消</div>
+              <div class="muted" style="font-size:8.5px;text-align:center;margin-top:8px">单价与进货价用于自动计算利润</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 界面4 -->
+      <div class="screen">
+        <div class="cap"><span class="i">4</span>经营报表（对应设计稿第 5 页）</div>
+        <div class="scr-top">
+          <div class="scr-logo"><i></i>识结 · 智能结算</div>
+          <div class="snav"><span class="tab">结算台</span><span class="tab">商品管理</span><span class="tab on">经营报表</span></div>
+          <div class="scr-right">朝阳路店 · 收银员 02</div>
+        </div>
+        <div class="mock-body">
+          <h5>经营报表 <span class="muted" style="float:right;font-size:9px;font-weight:400">更新于 14:32:08</span></h5>
+          <div class="tabs" style="max-width:260px;margin:10px 0 14px"><span class="tab on">今日</span><span class="tab">本周</span><span class="tab">本月</span><span class="tab">本年</span></div>
+          <div class="kpi">
+            <div class="k">销售额<b>¥ 12,860.50</b><span class="green">较昨日 +12.4%</span></div>
+            <div class="k">销售成本<b>¥ 7,412.00</b><span class="red">较昨日 +8.1%</span></div>
+            <div class="k">毛利润<b>¥ 5,448.50</b><span class="green">较昨日 +18.6%</span></div>
+            <div class="k">毛利率<b>42.4%</b><span class="red">较昨日 −2.3pt</span></div>
+          </div>
+          <div class="grid2" style="margin-top:14px">
+            <div class="panel"><div style="font-size:11px;font-weight:700;margin-bottom:12px">今日销售趋势</div>
+              <div class="bar"><i style="height:45%"></i><i style="height:66%"></i><i style="height:52%"></i><i style="height:78%"></i><i class="g" style="height:68%"></i><i style="height:88%"></i><i style="height:74%"></i></div>
+              <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--muted);margin-top:5px"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span><span>20:00</span></div>
+            </div>
+            <div class="panel"><div style="font-size:11px;font-weight:700;margin-bottom:10px">利润统计</div>
+              <div class="mini-row"><div class="grow">当日</div><div class="mono">¥ 1,286.00</div></div>
+              <div class="mini-row"><div class="grow">近一周</div><div class="mono">¥ 8,940.50</div></div>
+              <div class="mini-row"><div class="grow">近一月</div><div class="mono">¥ 38,620.00</div></div>
+              <div class="mini-row"><div class="grow green">本年</div><div class="mono green">¥ 126,480.00</div></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:14px"><div style="font-size:11px;font-weight:700;margin-bottom:8px">商品销售排行</div>
+            <table class="tbl"><thead><tr><th>商品</th><th>销量</th><th>销售额</th><th>利润</th></tr></thead><tbody>
+              <tr><td>农夫山泉 550ml</td><td class="mono">86</td><td class="mono">¥172.00</td><td class="mono green">¥68.80</td></tr>
+              <tr><td>维他柠檬茶 250ml</td><td class="mono">52</td><td class="mono">¥234.00</td><td class="mono green">¥83.20</td></tr>
+              <tr><td>康师傅红烧牛肉面</td><td class="mono">118</td><td class="mono">¥413.00</td><td class="mono green">¥165.20</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="box note"><b>视觉规范速记（来自设计稿，全站通用）：</b>纯白背景 <span class="inline">#FFFFFF</span>、页面底色 <span class="inline">#F7F8FA</span>、卡片 1px 边框 <span class="inline">#EBEBEB</span>、圆角 8–12px；主按钮纯黑 <span class="inline">#000000</span> + 白字；成功绿 <span class="inline">#10B981</span>、错误红 <span class="inline">#FF4D4F</span>、次要灰 <span class="inline">#6B6B6B</span>；中文 <span class="inline">Noto Sans SC</span>、数字金额 <span class="inline">JetBrains Mono</span> 且右对齐保留两位小数；<b>不要渐变、不要阴影堆叠、不要 emoji 图标，图标统一用 SVG</b>。</div>
+    </section>
+
+    <!-- ============ 第 1 章 ============ -->
+    <section id="sec1">
+      <div class="chap"><div class="num">01</div><h2>环境准备</h2></div>
+      <p class="sec-intro">工欲善其事，必先利其器。零基础最容易卡在"环境装不起来"这一步。这一章把要装的东西、验证方法、以及整个项目目录结构讲清楚。照着做，装完就能开工。</p>
+
+      <h3>1.1 需要安装的软件清单</h3>
+      <table>
+        <thead><tr><th>软件</th><th>版本</th><th>作用</th><th>官方下载地址</th></tr></thead>
+        <tbody>
+          <tr><td><b>Node.js</b></td><td>20 LTS</td><td>运行前端构建工具 Vite</td><td>nodejs.org</td></tr>
+          <tr><td><b>Python</b></td><td>3.11</td><td>运行后端 FastAPI</td><td>python.org</td></tr>
+          <tr><td><b>MySQL</b></td><td>8.0</td><td>存储商品、账单、销售数据</td><td>dev.mysql.com</td></tr>
+          <tr><td><b>Docker Desktop</b></td><td>最新版</td><td>一键编排三个服务（可选，第 7 章用）</td><td>docker.com/products/docker-desktop</td></tr>
+          <tr><td><b>VS Code</b></td><td>最新版</td><td>写代码用的编辑器</td><td>code.visualstudio.com</td></tr>
+        </tbody>
+      </table>
+      <div class="box tip"><b>其实可以先不装 MySQL：</b>第 7 章用 Docker Compose 时，MySQL 会自动以容器形式启动。本地开发阶段你也可以先用 Docker 起的数据库。但为了理解原理，建议还是把 MySQL 装上，或者直接用 Docker 跑一个 MySQL 容器。</div>
+
+      <h4>验证是否装好（打开终端输入）</h4>
+<div class="why"><p><span class="lbl act">作用</span>逐条确认 Node、Python、MySQL、Docker 是否安装成功并可被命令行找到。</p><p><span class="lbl why2">为什么</span>版本不匹配或没进 PATH，是后续所有报错的头号来源；先花两分钟验证，能省掉后面成小时的排错。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">终端</span><span class="cp">复制</span></div><pre><code data-lang="sh">node -v          # 应显示 v20.x.x
+npm -v           # 显示 npm 版本
+python --version # 应显示 Python 3.11.x
+mysql --version  # 应显示 8.0.x
+docker --version # 显示 Docker 版本</code></pre></div>
+      <p>只要每条命令都能输出版本号，就算装好了。如果提示"不是内部或外部命令"，说明对应软件没装或没加到系统环境变量 PATH，重新安装时勾选"Add to PATH"。</p>
+
+      <h4>给 Python 建一个隔离环境（强烈建议）</h4>
+      <p>不同项目可能依赖不同版本的库，直接装到系统 Python 里容易互相冲突。<b>虚拟环境（venv）</b>会给当前项目单独隔出一份依赖，互不干扰。这是后端开发的标准做法。</p>
+<div class="why"><p><span class="lbl act">作用</span>为本项目创建独立的 Python 依赖目录并激活它。</p><p><span class="lbl why2">为什么</span>不同项目依赖版本会互相打架，装进 venv 就彼此隔离；以后用 pip 安装都落在这个项目里，不污染系统 Python。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">终端 · 项目根目录</span><span class="cp">复制</span></div><pre><code data-lang="sh"># 1. 进入项目目录后，创建虚拟环境（名字叫 .venv）
+python -m venv .venv
+
+# 2. 激活虚拟环境
+# Windows 系统：
+.venv\Scripts\activate
+# macOS / Linux 系统：
+source .venv/bin/activate
+
+# 3. 激活后命令行前面会出现 (.venv)，之后所有 pip 安装都装进这里
+pip install fastapi uvicorn sqlalchemy pymysql pydantic-settings python-dotenv</code></pre></div>
+      <div class="box warn"><b>Windows 注意：</b>激活 venv 时如果报"禁止运行脚本"，是 PowerShell 执行策略限制。用管理员身份打开 PowerShell，执行一次 <span class="inline">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</span> 即可，之后就能正常激活。</div>
+
+      <h3>1.2 整个项目长什么样（目录总览）</h3>
+      <p>先看全景图，心里有数。这是一个前后端分离的项目：前端和后端是两个独立工程，通过 HTTP 接口通信，最后用 Docker 把前端、后端、数据库三个服务编排到一起。</p>
+<div class="why"><p><span class="lbl act">作用</span>一份前后端分离项目的完整文件布局，标注每个文件放什么。</p><p><span class="lbl why2">为什么</span>先看全景再写代码，才知道该建哪个文件、为什么分成 frontend/backend；后面照着目录敲，不容易迷路。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">项目目录结构</span><span class="cp">复制</span></div><pre><code data-lang="sh">retail-checkout/                 # 项目根目录
+├── frontend/                    # 前端工程（Vue 3）
+│   ├── src/
+│   │   ├── main.ts              # 应用入口
+│   │   ├── App.vue              # 根组件 + 顶部导航
+│   │   ├── router/index.ts      # 路由：4 个页面
+│   │   ├── stores/bill.ts       # Pinia：当前账单状态
+│   │   ├── api/index.ts         # Axios 封装 + 所有接口
+│   │   ├── types/index.ts       # TypeScript 类型
+│   │   └── views/               # 四个页面
+│   │       ├── CheckoutView.vue       # 结算台（摄像头）
+│   │       ├── UploadView.vue         # 上传识别
+│   │       ├── ProductsView.vue       # 商品管理
+│   │       └── ReportsView.vue        # 经营报表
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts           # 含 /api 代理配置
+│
+├── backend/                     # 后端工程（FastAPI）
+│   ├── app/
+│   │   ├── main.py              # 应用入口 + 路由注册
+│   │   ├── config.py            # 读取 .env 配置
+│   │   ├── database.py          # 数据库连接
+│   │   ├── models.py            # SQLAlchemy 数据表模型
+│   │   ├── schemas.py           # Pydantic 入参/出参校验
+│   │   ├── deps.py              # 统一响应、错误处理
+│   │   ├── recognizer.py        # 识别服务（mock + best.pt 真模型）
+│   │   └── routers/             # 按业务拆分路由
+│   │       ├── recognize.py     # 识别接口
+│   │       ├── bills.py         # 账单 + 结算
+│   │       ├── products.py      # 商品管理
+│   │       └── reports.py       # 经营报表
+│   ├── best.pt                  # YOLO11 权重（从项目根复制进来，200 类中文商品）
+│   ├── .env                     # 数据库配置（不提交到 git）
+│   └── requirements.txt         # Python 依赖清单
+│
+├── docker-compose.yml           # 编排 frontend/backend/mysql
+├── nginx.conf                   # 托管前端 + 反向代理 /api
+└── README.md                    # 启动说明</code></pre></div>
+      <div class="box note"><b>为什么要拆成前端和后端？</b>前端负责"用户看到的界面和交互"，后端负责"存数据、算利润、调模型"。两者各司其职，前端用 Axios 发 HTTP 请求，后端用 FastAPI 返回 JSON。这样手机 App、小程序将来都能复用同一套后端接口。</div>
+    </section>
+
+    <!-- ============ 第 2 章 ============ -->
+    <section id="sec2">
+      <div class="chap"><div class="num">02</div><h2>需求与界面拆解</h2></div>
+      <p class="sec-intro">写代码前先把需求拆成"能动手的小块"。这一章把四个页面各自要做什么、有哪些按钮和交互、对应哪些接口，逐一列清楚。</p>
+
+      <h3>2.1 四个页面分别做什么</h3>
+      <table>
+        <thead><tr><th>页面</th><th>核心功能</th><th>关键交互细节</th><th>主要接口</th></tr></thead>
+        <tbody>
+          <tr><td><b>① 结算台</b><br>摄像头识别</td><td>打开摄像头→拍照→识别→自动入账→改数量→结算</td><td>识别卡片显示商品名/条码/匹配度/单价 + 绿色"已自动加入账单"，<b>没有手动加入按钮</b>；数量控件是 88px 浅灰胶囊，金额单独成列右对齐</td><td><code>/api/recognize/camera</code><br><code>/api/bills/*</code></td></tr>
+          <tr><td><b>② 上传识别</b></td><td>拖拽/选图上传→按检测框画识别框→自动入账→选支付方式→确认结算</td><td>识别框标注商品名+置信度；提示"识别完成，N 件商品已自动加入账单"；结果列表标题"已自动入账（N）"；支付方式微信/支付宝/现金单选</td><td><code>/api/recognize/upload</code><br><code>/api/bills/{id}/checkout</code></td></tr>
+          <tr><td><b>③ 商品管理</b></td><td>商品列表 + 搜索/筛选/分页 + 新增/编辑</td><td>列表显示售价、进货价、入库/已售；改价后即时生效于识别匹配</td><td><code>/api/products</code></td></tr>
+          <tr><td><b>④ 经营报表</b></td><td>今日/本周/本月/本年切换；KPI、趋势图、利润统计、销售排行</td><td>KPI 含环比；柱状图按时间聚合；毛利率保留一位小数</td><td><code>/api/reports/*</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>2.2 两个最容易做错的交互细节</h3>
+      <div class="box err"><b>错误做法：</b>识别出来后放一个"加入账单"按钮让用户手动点 —— 设计稿明确要求<b>自动入账</b>，识别成功就直接进账单，只显示一个绿色状态"已自动加入账单"。<br><b>正确做法：</b>识别接口返回商品 → 前端立刻调用加入账单接口 → 刷新右侧账单 → 结果卡片显示绿色状态。<b>全程无手动加入按钮。</b></div>
+      <div class="box err"><b>错误做法：</b>数量和金额写在一起，例如 <code>- 2瓶 + ¥4.00</code>，视觉上分不清 4 元是单价还是小计。<br><b>正确做法：</b>数量是独立的 <code>-  n  +</code> 胶囊控件；金额<b>单独成列、右对齐</b>，上方有小字"小计"标签，两者是两列不是一行文字。</div>
+
+      <h3>2.3 技术栈为什么这么选（新手科普）</h3>
+      <div class="two-col">
+        <div class="card"><div class="t"><i>F</i>前端为什么用 Vue 3</div><p style="font-size:13px;color:var(--sub);margin:0">Vue 语法对新手友好，一个 <span class="inline">.vue</span> 文件就能写一个页面（HTML+CSS+JS 放一起）。Vite 是构建工具，启动快、热更新；TypeScript 帮你提前发现拼写错误；Pinia 管"当前账单"这种全局状态；Vue Router 管四个页面切换；Axios 负责发请求。</p></div>
+        <div class="card"><div class="t"><i>B</i>后端为什么用 FastAPI</div><p style="font-size:13px;color:var(--sub);margin:0">FastAPI 用 Python 写接口非常简洁，自带接口文档（<span class="inline">/docs</span> 页面可直接测试），配合 Pydantic 自动校验参数、SQLAlchemy 操作数据库，是 Python Web 的主流组合，学一次到处能用。</p></div>
+      </div>
+      <div class="box tip"><b>零基础学习顺序建议：</b>①先把第 3 章数据库建起来（能看懂表结构）→ ②把第 4 章后端接口跑通（用 <span class="inline">/docs</span> 页面点着测试，成就感最强）→ ③再做第 5 章前端页面 → ④最后第 7 章 Docker 部署。<b>后端先于前端</b>，因为接口是前后端的契约。</div>
+    </section>
+
+    <!-- ============ 第 3 章 ============ -->
+    <section id="sec3">
+      <div class="chap"><div class="num">03</div><h2>数据库设计</h2></div>
+      <p class="sec-intro">数据是系统的地基。这一章设计 4 张表：商品、账单、账单明细、销售流水。理解了它们的关系，后面的接口代码就是顺水推舟。</p>
+
+      <h3>3.1 四张表的关系（ER 图）</h3>
+      <div class="flow">
+        <div class="n hi">products<small>商品表</small></div><div class="ar">◄──</div>
+        <div class="n">bill_items<small>账单明细（一个商品可出现在多张账单）</small></div><div class="ar">──►</div>
+        <div class="n hi">bills<small>账单表</small></div>
+      </div>
+      <div class="flow">
+        <div class="n hi">bills<small>账单（一张账单结算后）</small></div><div class="ar">──►</div>
+        <div class="n hi">sales_records<small>销售流水（每卖一件记一条，报表从这里算）</small></div><div class="ar">◄──</div>
+        <div class="n hi">products<small>商品表</small></div>
+      </div>
+      <div class="why"><p><span class="lbl act">作用</span>用四张表分别承载"商品档案、账单、账单明细、销售流水"。</p><p><span class="lbl why2">为什么</span>职责分开才能各管各的——商品改价不影响历史订单，账单可编辑而流水不可变；明细表让一张账单能装多件商品，流水表让报表查询又快又稳定，避免把不同生命周期的数据挤在一张表里造成混乱。</p></div>
+      <table>
+        <thead><tr><th>表名</th><th>作用</th><th>关键字段说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>products</code></td><td>商品档案 + 库存</td><td>barcode 唯一（识别/匹配依据）；sale_price 售价、cost_price 进货价用于算利润；stock_in 入库数、sold 已售数</td></tr>
+          <tr><td><code>bills</code></td><td>账单主表</td><td>status 只有 open（进行中）/ paid（已结算）；payment_method 支付方式；total_amount 总额</td></tr>
+          <tr><td><code>bill_items</code></td><td>账单明细</td><td>一条 = 账单里的一个商品；quantity 数量、unit_price 下单时单价、subtotal 小计</td></tr>
+          <tr><td><code>sales_records</code></td><td>销售流水</td><td>结算时写入，是报表的数据源；已算好 sale_amount / cost_amount / profit，查询时直接 SUM 即可</td></tr>
+        </tbody>
+      </table>
+      <div class="box note"><b>为什么结算后要单独写 sales_records？</b>因为账单会被归档/清空，而报表需要稳定的历史数据。把"销售额、成本、利润"在结算那一刻就算好存进流水表，后面查报表时直接按时间 SUM，又快又不会因改价而改变历史利润。</div>
+
+      <h3>3.2 完整建表 SQL（可直接执行）</h3>
+      <p>把下面这段 SQL 在 MySQL 里执行，4 张表就建好了。<span class="inline">DECIMAL(10,2)</span> 表示带两位小数的金额，<span class="inline">UNIQUE</span> 表示条码不能重复，<span class="inline">FOREIGN KEY</span> 保证不会出现"不存在的商品账单"。</p>
+<div class="why"><p><span class="lbl act">作用</span>在 MySQL 里创建 4 张业务表。</p><p><span class="lbl why2">为什么</span>先把表结构和约束（唯一、非空、外键、默认值）用 SQL 固化下来，成为前后端共同遵守的‘合同’；约束写在数据库层，能直接挡住重复条码、脏关联这类错误。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">schema.sql</span><span class="cp">复制</span></div><pre><code data-lang="sql">CREATE DATABASE IF NOT EXISTS retail_db DEFAULT CHARACTER SET utf8mb4;
+USE retail_db;
+
+-- 1. 商品表
+CREATE TABLE IF NOT EXISTS products (
+  id            INT PRIMARY KEY AUTO_INCREMENT,
+  name          VARCHAR(200) NOT NULL COMMENT '商品名称',
+  barcode       VARCHAR(64) UNIQUE COMMENT '条码（唯一）',
+  category      VARCHAR(64) COMMENT '分类：饮料/食品/零食',
+  sale_price    DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '销售单价',
+  cost_price    DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '进货价',
+  stock_in      INT NOT NULL DEFAULT 0 COMMENT '入库数量',
+  sold          INT NOT NULL DEFAULT 0 COMMENT '已售数量',
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. 账单主表
+CREATE TABLE IF NOT EXISTS bills (
+  id             INT PRIMARY KEY AUTO_INCREMENT,
+  bill_no        VARCHAR(32) UNIQUE NOT NULL COMMENT '账单号，如 A022',
+  status         VARCHAR(16) NOT NULL DEFAULT 'open' COMMENT 'open / paid',
+  payment_method VARCHAR(16) COMMENT 'wechat / alipay / cash',
+  total_amount   DECIMAL(10,2) NOT NULL DEFAULT 0,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  paid_at        DATETIME
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3. 账单明细表
+CREATE TABLE IF NOT EXISTS bill_items (
+  id         INT PRIMARY KEY AUTO_INCREMENT,
+  bill_id    INT NOT NULL,
+  product_id INT NOT NULL,
+  quantity   INT NOT NULL DEFAULT 1,
+  unit_price DECIMAL(10,2) NOT NULL COMMENT '加入账单时的单价快照',
+  subtotal   DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (bill_id) REFERENCES bills(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. 销售流水表
+CREATE TABLE IF NOT EXISTS sales_records (
+  id           INT PRIMARY KEY AUTO_INCREMENT,
+  bill_id      INT NOT NULL,
+  product_id   INT NOT NULL,
+  quantity     INT NOT NULL,
+  sale_amount  DECIMAL(10,2) NOT NULL,
+  cost_amount  DECIMAL(10,2) NOT NULL,
+  profit       DECIMAL(10,2) NOT NULL COMMENT 'sale_amount - cost_amount',
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (bill_id) REFERENCES bills(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;</code></pre></div>
+
+      <h4>插入几条演示商品（名称取自 best.pt 的类别名）</h4>
+<div class="why"><p><span class="lbl act">作用</span>插入 5 条演示商品，名称与 best.pt 的类别名一致。</p><p><span class="lbl why2">为什么</span>空库没法验证识别匹配、合计和报表；先造好数据，后面每个接口都有东西可测。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">seed.sql</span><span class="cp">复制</span></div><pre><code data-lang="sql">INSERT INTO products (name, barcode, category, sale_price, cost_price, stock_in, sold) VALUES
+('农夫山泉饮用天然水', '6901234567890', '饮料', 2.00, 1.20, 240, 86),
+('伊利纯牛奶', '6901234567891', '饮料', 4.50, 2.90, 180, 52),
+('旺仔牛奶', '6901234567892', '饮料', 3.50, 2.10, 320, 118),
+('甘源蟹黄味瓜子仁', '6901234567893', '零食', 6.00, 3.60, 150, 47),
+('可口可乐零度无糖', '6901234567894', '饮料', 3.00, 1.80, 260, 93);</code></pre></div>
+
+      <h3>3.3 利润的统一算法</h3>
+      <p>设计稿里所有金额都基于一条规则，务必记牢：<b>单件利润 = 售价 − 进货价</b>；某笔销售利润 = 单件利润 × 数量；报表按订单时间（<span class="inline">created_at</span>）聚合。这样商品管理和识别匹配改价后，利润自然跟着变。</p>
+<div class="why"><p><span class="lbl act">作用</span>用一个例子讲清单件利润、销售额、成本、利润的算法。</p><p><span class="lbl why2">为什么</span>全系统金额必须只用一套公式（售价−进货价）；结算时算好写进流水表，报表直接 SUM，避免各页面各算一套导致对不上。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">利润计算逻辑</span><span class="cp">复制</span></div><pre><code data-lang="py"># 以农夫山泉为例
+sale_price = 2.00   # 售价
+cost_price = 1.20   # 进货价
+quantity   = 2      # 卖出数量
+
+unit_profit  = sale_price - cost_price      # 单件利润 = 0.80
+sale_amount  = sale_price * quantity        # 销售额 = 4.00
+cost_amount  = cost_price * quantity        # 成本 = 2.40
+profit       = unit_profit * quantity       # 利润 = 1.60
+# 结算时把这四个值写入 sales_records，报表直接 SUM(profit) 即可</code></pre></div>
+      <div class="box tip"><b>主链路里的三个"写"动作都在结算接口发生：</b>①把 bills.status 改成 paid；②扣减 products.stock_in、累加 products.sold；③往 sales_records 写一条流水。<b>这三步必须放在同一个数据库事务里</b>，要么全成功，要么全回滚，否则会出现"扣了库存却没生成流水"的脏数据。代码见第 4 章结算接口。</div>
+    </section>
+
+    <!-- ============ 第 4 章 ============ -->
+    <section id="sec4">
+      <div class="chap"><div class="num">04</div><h2>后端开发（FastAPI）</h2></div>
+      <p class="sec-intro">后端是整个系统的大脑。这一章从配置、数据库连接、数据表模型、参数校验开始，一路写到识别、账单、结算、报表接口，最后给你一个可以直接点着测试的 FastAPI 项目。</p>
+
+      <h3>4.1 依赖清单与配置</h3>
+<div class="why"><p><span class="lbl act">作用</span>声明后端所需的 Python 依赖及锁定版本。</p><p><span class="lbl why2">为什么</span>锁版本可防止‘今天能跑、明天装新包就挂’；别人或 Docker 一条命令就能装出和你完全一致的环境。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/requirements.txt</span><span class="cp">复制</span></div><pre><code data-lang="sh">fastapi==0.115.0
+uvicorn[standard]==0.30.0
+sqlalchemy==2.0.35
+pymysql==1.1.1
+pydantic==2.9.0
+pydantic-settings==2.5.0
+python-dotenv==1.0.1
+python-multipart==0.0.9   # 上传图片必需
+ultralytics==8.4.234      # 用 best.pt（YOLO11）真模型识别时安装（会带上 torch）</code></pre></div>
+      <p>数据库配置不要写死在代码里，放到 <span class="inline">.env</span> 文件，方便本地和 Docker 用不同地址。新建 <span class="inline">backend/.env</span>：</p>
+<div class="why"><p><span class="lbl act">作用</span>把数据库连接信息与 mock 识别开关放到环境变量文件。</p><p><span class="lbl why2">为什么</span>配置与代码分离，本地用 localhost、Docker 用 mysql 时不用改一行代码；密码不进源码，更安全。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/.env</span><span class="cp">复制</span></div><pre><code data-lang="sh"># 本地开发：localhost；Docker 里：mysql（服务名）
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=123456
+DB_NAME=retail_db
+
+# mock 识别开关：true=用假数据跑通流程，false=接真模型
+MOCK_RECOGNITION=true</code></pre></div>
+      <div class="box warn"><b>安全提醒：</b><span class="inline">.env</span> 含数据库密码，务必加入 <span class="inline">.gitignore</span> 不提交到代码仓库。真上线时密码用环境变量注入，不要写进文件。</div>
+
+<div class="why"><p><span class="lbl act">作用</span>读取 .env 并拼出数据库连接串。</p><p><span class="lbl why2">为什么</span>配置集中管理、类型明确；用属性统一拼 URL，避免每个文件各写一遍连接字符串写错。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/config.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    db_host: str = "localhost"
+    db_port: int = 3306
+    db_user: str = "root"
+    db_password: str = "123456"
+    db_name: str = "retail_db"
+    mock_recognition: bool = True
+
+    class Config:
+        env_file = ".env"
+
+    @property
+    def database_url(self) -> str:
+        return (
+            f"mysql+pymysql://{self.db_user}:{self.db_password}"
+            f"@{self.db_host}:{self.db_port}/{self.db_name}"
+            "?charset=utf8mb4"
+        )
+
+settings = Settings()</code></pre></div>
+
+      <h3>4.2 数据库连接与 ORM 模型</h3>
+      <p>SQLAlchemy 是 Python 操作数据库的工具。下面先建立"连接引擎"和"会话工厂"，会话（Session）就是你操作数据库时用的句柄。</p>
+<div class="why"><p><span class="lbl act">作用</span>建立数据库连接引擎、会话工厂，并提供 get_db 依赖。</p><p><span class="lbl why2">为什么</span>pool_pre_ping 自动检测并重连失效连接；get_db 用 yield 让每个请求结束后自动关闭会话，不会泄漏连接。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/database.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from .config import settings
+
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,      # 自动重连，避免数据库重启后连接失效
+    echo=False,
+)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+class Base(DeclarativeBase):
+    pass
+
+# 依赖注入：每个请求拿一个会话，用完自动关闭
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()</code></pre></div>
+
+      <p>接着把 4 张表"翻译"成 Python 类。你会发现它和第 3 章的 SQL 一一对应。</p>
+<div class="why"><p><span class="lbl act">作用</span>把 4 张表映射成 Python 类，供代码对象化操作。</p><p><span class="lbl why2">为什么</span>用 ORM 写查询比拼 SQL 字符串更安全（自动防注入）也更易读；每个类与 schema.sql 一一对应，改表结构时两处同步。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/models.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from sqlalchemy import Column, Integer, String, DateTime, Numeric, ForeignKey
+from sqlalchemy.orm import relationship
+from datetime import datetime
+from .database import Base
+
+class Product(Base):
+    __tablename__ = "products"
+    id         = Column(Integer, primary_key=True, index=True)
+    name       = Column(String(200), nullable=False)
+    barcode    = Column(String(64), unique=True)
+    category   = Column(String(64))
+    sale_price = Column(Numeric(10, 2), default=0)
+    cost_price = Column(Numeric(10, 2), default=0)
+    stock_in   = Column(Integer, default=0)
+    sold       = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.now)
+
+class Bill(Base):
+    __tablename__ = "bills"
+    id             = Column(Integer, primary_key=True, index=True)
+    bill_no        = Column(String(32), unique=True, nullable=False)
+    status         = Column(String(16), default="open")  # open / paid
+    payment_method = Column(String(16))
+    total_amount   = Column(Numeric(10, 2), default=0)
+    created_at     = Column(DateTime, default=datetime.now)
+    paid_at        = Column(DateTime)
+    items          = relationship("BillItem", back_populates="bill")
+
+class BillItem(Base):
+    __tablename__ = "bill_items"
+    id         = Column(Integer, primary_key=True, index=True)
+    bill_id    = Column(Integer, ForeignKey("bills.id"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
+    quantity   = Column(Integer, default=1)
+    unit_price = Column(Numeric(10, 2), nullable=False)
+    subtotal   = Column(Numeric(10, 2), nullable=False)
+    bill       = relationship("Bill", back_populates="items")
+
+class SalesRecord(Base):
+    __tablename__ = "sales_records"
+    id          = Column(Integer, primary_key=True, index=True)
+    bill_id     = Column(Integer, ForeignKey("bills.id"), nullable=False)
+    product_id  = Column(Integer, ForeignKey("products.id"), nullable=False)
+    quantity    = Column(Integer, nullable=False)
+    sale_amount = Column(Numeric(10, 2), nullable=False)
+    cost_amount = Column(Numeric(10, 2), nullable=False)
+    profit      = Column(Numeric(10, 2), nullable=False)
+    created_at  = Column(DateTime, default=datetime.now)</code></pre></div>
+
+      <h3>4.3 Pydantic 参数校验（Schemas）</h3>
+      <p>Pydantic 会自动检查请求数据格式，不符合要求直接返回 422 错误，不用你手写一堆 if 判断。入参和出参分开定义更清晰。</p>
+<div class="why"><p><span class="lbl act">作用</span>定义每个接口接收和返回的数据结构及校验规则。</p><p><span class="lbl why2">为什么</span>Pydantic 自动校验（非空、范围、正则），不合规直接返回 422，省掉手写一堆 if；入参出参分开定义，既清晰又能避免把内部字段泄露出去。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/schemas.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from pydantic import BaseModel, Field
+from datetime import datetime
+from typing import Optional, List
+
+# ---------- 商品 ----------
+class ProductCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    barcode: Optional[str] = None
+    category: Optional[str] = None
+    sale_price: float = Field(0, ge=0)
+    cost_price: float = Field(0, ge=0)
+    stock_in: int = Field(0, ge=0)
+
+class ProductOut(BaseModel):
+    id: int
+    name: str
+    barcode: Optional[str]
+    category: Optional[str]
+    sale_price: float
+    cost_price: float
+    stock_in: int
+    sold: int
+    model_config = {"from_attributes": True}  # 允许直接传 ORM 对象
+
+# ---------- 账单 ----------
+class ItemAdd(BaseModel):
+    product_id: int
+    quantity: int = Field(1, ge=1)
+
+class ItemQtyUpdate(BaseModel):
+    quantity: int = Field(..., ge=1)
+
+class ItemOut(BaseModel):
+    id: int
+    product_id: int
+    product_name: str
+    quantity: int
+    unit_price: float
+    subtotal: float
+
+class CheckoutIn(BaseModel):
+    payment_method: str = Field(..., pattern="^(wechat|alipay|cash)$")
+
+# ---------- 识别结果 ----------
+class RecognitionItem(BaseModel):
+    name: str
+    barcode: Optional[str] = None
+    confidence: float          # 0~1
+    box: List[int] = []        # [x1, y1, x2, y2]
+
+class RecognizeOut(BaseModel):
+    items: List[RecognitionItem]</code></pre></div>
+
+      <h3>4.4 统一响应结构与错误处理</h3>
+      <p>所有接口都返回同样的格式 <span class="inline">{code, message, data}</span>，前端好统一处理；出错时也有固定结构，不会出现"静默失败"。</p>
+<div class="why"><p><span class="lbl act">作用</span>统一的成功/失败响应构造函数。</p><p><span class="lbl why2">为什么</span>全站接口都返回 {code, message, data} 同一种格式，前端就能统一处理；错误码带语义，出问题能快速定位，不会静默失败。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/deps.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from fastapi.responses import JSONResponse
+from typing import Any
+
+def ok(data: Any = None, message: str = "success"):
+    return {"code": 0, "message": message, "data": data}
+
+def fail(code: int, message: str, status: int = 400):
+    return JSONResponse(
+        status_code=status,
+        content={"code": code, "message": message, "data": None},
+    )
+
+# 约定错误码：0 成功；1001 商品不存在；1002 库存不足；1003 账单状态错误</code></pre></div>
+
+      <h3>4.5 识别服务（Mock 开关 + best.pt 真模型）</h3>
+      <p>这是整个项目最"聪明"的设计：识别逻辑被封装成一个独立函数，通过 <span class="inline">MOCK_RECOGNITION</span> 开关切换。开发期用假数据把流程跑通，之后把 <span class="inline">_real_recognize</span> 换成加载项目提供的 <span class="inline">best.pt</span>（YOLO11 权重）即可，<b>其他代码一行都不用改</b>。</p>
+<div class="why"><p><span class="lbl act">作用</span>封装识别服务：mock 与真模型两套实现，用开关切换。</p><p><span class="lbl why2">为什么</span>开发期用假数据把识别→入账→结算整条链跑通，等流程顺了再接 YOLO11（项目提供的 best.pt），其他代码一行都不用改——这就是‘解耦’的价值。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/recognizer.py</span><span class="cp">复制</span></div><pre><code data-lang="py">import io, random
+from pathlib import Path
+from .config import settings
+from .schemas import RecognitionItem, RecognizeOut
+
+# 教程约定：把项目根目录的 best.pt 复制到 backend/（与 requirements.txt 同级）
+MODEL_PATH = Path(__file__).resolve().parents[1] / "best.pt"
+_model = None
+
+# mock 演示池：商品名与 seed.sql 一致（也是 best.pt 的真实类别名）
+DEMO_POOL = [
+    ("农夫山泉饮用天然水", "6901234567890", [40, 60, 300, 420]),
+    ("伊利纯牛奶", "6901234567891", [340, 90, 600, 430]),
+    ("旺仔牛奶", "6901234567892", [650, 50, 930, 450]),
+]
+
+def _mock_recognize(image_bytes: bytes) -> RecognizeOut:
+    # 假数据：随机挑 1~3 件，模拟真实识别返回
+    picked = random.sample(DEMO_POOL, k=random.randint(1, 3))
+    items = [
+        RecognitionItem(name=n, barcode=b, confidence=round(random.uniform(.9, .99), 4), box=box)
+        for n, b, box in picked
+    ]
+    return RecognizeOut(items=items)
+
+def _get_model():
+    """懒加载 best.pt：第一次识别时才加载，避免拖慢启动"""
+    global _model
+    if _model is None:
+        from ultralytics import YOLO
+        _model = YOLO(str(MODEL_PATH))      # YOLO11 权重，约 5.6MB
+    return _model
+
+def _real_recognize(image_bytes: bytes) -> RecognizeOut:
+    # ===== 用 best.pt（YOLO11）做真实识别 =====
+    from PIL import Image
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    res = _get_model().predict(img, conf=0.25, verbose=False)[0]
+    items = []
+    for b in res.boxes:
+        x1, y1, x2, y2 = [int(v) for v in b.xyxy[0].tolist()]
+        cls_id = int(b.cls[0])
+        items.append(RecognitionItem(
+            name=res.names[cls_id],          # best.pt 的类别名，如"旺仔牛奶"
+            barcode=None,                    # 检测模型不输出条码，后续按名称匹配
+            confidence=float(b.conf[0]),
+            box=[x1, y1, x2, y2],
+        ))
+    return RecognizeOut(items=items)
+
+def recognize(image_bytes: bytes) -> RecognizeOut:
+    return _mock_recognize(image_bytes) if settings.mock_recognition else _real_recognize(image_bytes)</code></pre></div>
+      <div class="box note"><b>摄像头和上传的区别：</b>两者最终都调用 <span class="inline">recognize(bytes)</span>。摄像头接口接收前端 canvas 抓帧生成的图片；上传接口接收 <span class="inline">multipart/form-data</span> 文件。识别结果结构完全一致，都是"商品名 + 条码 + 置信度 + 检测框"。</div>
+      <h3>4.6 接口实现：识别 / 账单 / 结算</h3>
+      <p>识别接口：接收图片 → 调识别服务 → <b>按条码或商品名去数据库匹配单价</b> → 返回带价格的结果。前端拿到后自动入账。</p>
+<div class="why"><p><span class="lbl act">作用</span>识别接口：收图片→调识别→按条码或商品名查库补单价→返回结果。</p><p><span class="lbl why2">为什么</span>返回里顺带带上 product_id 和 sale_price，前端才能做到‘识别后自动入账’而不需用户手动匹配；摄像头和上传复用同一段逻辑，避免重复代码。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/routers/recognize.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from fastapi import APIRouter, UploadFile, File, Depends
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..recognizer import recognize
+from ..models import Product
+from ..deps import ok
+
+router = APIRouter(prefix="/api/recognize", tags=["识别"])
+
+def _enrich_with_price(db, result):
+    """识别结果 → 查数据库补全单价/商品id，供前端自动入账"""
+    out = []
+    for it in result.items:
+        p = None
+        if it.barcode:                        # 有 barcode 先按条码匹配
+            p = db.query(Product).filter(Product.barcode == it.barcode).first()
+        if not p:                             # best.pt 只给商品名，按名称匹配
+            p = db.query(Product).filter(Product.name == it.name).first()
+        out.append({
+            "name": it.name, "barcode": it.barcode,
+            "confidence": it.confidence, "box": it.box,
+            "product_id": p.id if p else None,
+            "sale_price": float(p.sale_price) if p else None,
+        })
+    return out
+
+@router.post("/camera")
+def camera(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    result = recognize(file.file.read())
+    return ok(_enrich_with_price(db, result))
+
+@router.post("/upload")
+def upload(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    result = recognize(file.file.read())
+    return ok(_enrich_with_price(db, result))</code></pre></div>
+
+      <p>账单接口：创建账单、加入商品、改数量、移除商品。核心是"当前账单"——前端 Pinia 会记住未结算账单的 id，所有操作都针对它。</p>
+<div class="why"><p><span class="lbl act">作用</span>创建账单、查详情、加商品、改数量、移除商品。</p><p><span class="lbl why2">为什么</span>同一商品重复加时累加数量、每次变更都重算合计，保证账单与明细永远一致；把加/改/删拆成独立接口，前端可精准调用、互不干扰。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/routers/bills.py</span><span class="cp">复制</span></div><pre><code data-lang="py">import uuid
+from datetime import datetime
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..models import Bill, BillItem, Product
+from ..schemas import ItemAdd, ItemQtyUpdate, CheckoutIn
+from ..deps import ok, fail
+
+router = APIRouter(prefix="/api/bills", tags=["账单"])
+
+def _recalc_total(db, bill_id):
+    bill = db.get(Bill, bill_id)
+    items = db.query(BillItem).filter(BillItem.bill_id == bill_id).all()
+    bill.total_amount = sum(float(i.subtotal) for i in items)
+    db.commit()
+    return bill
+
+def _item_out(db, i):
+    p = db.get(Product, i.product_id)
+    return {"id": i.id, "product_id": i.product_id,
+            "product_name": p.name if p else "",
+            "quantity": i.quantity, "unit_price": float(i.unit_price),
+            "subtotal": float(i.subtotal)}
+
+@router.post("")
+def create_bill(db: Session = Depends(get_db)):
+    bill = Bill(bill_no="A" + uuid.uuid4().hex[:6].upper())
+    db.add(bill); db.commit(); db.refresh(bill)
+    return ok({"id": bill.id, "bill_no": bill.bill_no})
+
+@router.get("/{bill_id}")
+def get_bill(bill_id: int, db: Session = Depends(get_db)):
+    bill = db.get(Bill, bill_id)
+    if not bill: return fail(1003, "账单不存在")
+    items = db.query(BillItem).filter(BillItem.bill_id == bill_id).all()
+    return ok({"id": bill.id, "bill_no": bill.bill_no, "status": bill.status,
+               "total_amount": float(bill.total_amount),
+               "items": [_item_out(db, i) for i in items]})
+
+@router.post("/{bill_id}/items")
+def add_item(bill_id: int, body: ItemAdd, db: Session = Depends(get_db)):
+    bill = db.get(Bill, bill_id)
+    if not bill or bill.status != "open": return fail(1003, "账单不可编辑")
+    p = db.get(Product, body.product_id)
+    if not p: return fail(1001, "商品不存在")
+    # 同商品已存在则累加数量，否则新增一行
+    item = db.query(BillItem).filter(
+        BillItem.bill_id == bill_id, BillItem.product_id == body.product_id).first()
+    if item:
+        item.quantity += body.quantity
+        item.subtotal = float(p.sale_price) * item.quantity
+    else:
+        item = BillItem(bill_id=bill_id, product_id=body.product_id,
+                        quantity=body.quantity, unit_price=p.sale_price,
+                        subtotal=float(p.sale_price) * body.quantity)
+        db.add(item)
+    db.commit()
+    _recalc_total(db, bill_id)
+    return ok(_item_out(db, item))
+
+@router.patch("/items/{item_id}")
+def update_qty(item_id: int, body: ItemQtyUpdate, db: Session = Depends(get_db)):
+    item = db.get(BillItem, item_id)
+    if not item: return fail(1003, "明细不存在")
+    item.quantity = body.quantity
+    item.subtotal = float(item.unit_price) * body.quantity
+    db.commit()
+    _recalc_total(db, item.bill_id)
+    return ok(_item_out(db, item))
+
+@router.delete("/items/{item_id}")
+def remove_item(item_id: int, db: Session = Depends(get_db)):
+    item = db.get(BillItem, item_id)
+    if not item: return fail(1003, "明细不存在")
+    bid = item.bill_id
+    db.delete(item); db.commit()
+    _recalc_total(db, bid)
+    return ok(message="已移除")</code></pre></div>
+
+      <p><b>结算接口是全系统最关键的一段代码</b>：用数据库事务保证"改账单状态 + 扣库存 + 写流水"要么全成功、要么全回滚。一旦中间出错就回滚，绝不会只扣了库存却没写流水。</p>
+<div class="why"><p><span class="lbl act">作用</span>结算：改账单状态 + 扣库存 + 写销售流水。</p><p><span class="lbl why2">为什么</span>三个写操作放进同一个数据库事务，任一步失败就整体回滚，杜绝‘扣了库存却没记流水’的脏数据；利润当场写进流水，报表查询又快、又不受事后改价影响。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/routers/bills.py（续）</span><span class="cp">复制</span></div><pre><code data-lang="py">@router.post("/{bill_id}/checkout")
+def checkout(bill_id: int, body: CheckoutIn, db: Session = Depends(get_db)):
+    bill = db.get(Bill, bill_id)
+    if not bill or bill.status != "open":
+        return fail(1003, "账单不存在或已结算")
+    items = db.query(BillItem).filter(BillItem.bill_id == bill_id).all()
+    if not items:
+        return fail(1003, "账单为空，无法结算")
+
+    try:
+        # 事务开始：下面任何一步失败都会整体回滚
+        for i in items:
+            p = db.get(Product, i.product_id)
+            if p.stock_in < i.quantity:
+                raise ValueError(f"{p.name} 库存不足")
+            sale_amt  = float(i.unit_price) * i.quantity
+            cost_amt  = float(p.cost_price) * i.quantity
+            profit    = sale_amt - cost_amt
+            # 扣库存、累加已售
+            p.stock_in -= i.quantity
+            p.sold     += i.quantity
+            # 写销售流水（报表数据源）
+            db.add(SalesRecord(
+                bill_id=bill_id, product_id=i.product_id, quantity=i.quantity,
+                sale_amount=sale_amt, cost_amount=cost_amt, profit=profit))
+        bill.status = "paid"
+        bill.payment_method = body.payment_method
+        bill.paid_at = datetime.now()
+        db.commit()  # 全部成功，一次性提交
+        return ok({"bill_no": bill.bill_no, "total": float(bill.total_amount)})
+    except Exception as e:
+        db.rollback()  # 出错回滚，保持数据一致
+        return fail(1002, str(e), status=409)</code></pre></div>
+      <div class="box tip"><b>新手理解事务：</b>想象你在银行转账——扣 A 的钱和给 B 加钱必须同时成功。事务就是这个"要么全做、要么全不做"的保证。这里结算也一样，不能出现"库存扣了但销售流水没记"的脏数据。</div>
+
+      <h3>4.7 商品管理与报表接口</h3>
+      <p>商品接口支持搜索、分类筛选、分页；报表接口按时间维度聚合流水。</p>
+<div class="why"><p><span class="lbl act">作用</span>商品列表（搜索/筛选/分页）、新增、编辑接口。</p><p><span class="lbl why2">为什么</span>筛选条件放进 SQL 的 WHERE、分页用 offset/limit，数据量大时也不会一次全捞进内存；识别时按条码实时查库取价，所以改价后识别匹配会即时生效。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/routers/products.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..models import Product
+from ..schemas import ProductCreate
+from ..deps import ok
+
+router = APIRouter(prefix="/api/products", tags=["商品"])
+
+@router.get("")
+def list_products(keyword: str = "", category: str = "", page: int = 1,
+                  page_size: int = 10, db: Session = Depends(get_db)):
+    q = db.query(Product)
+    if keyword:
+        q = q.filter(Product.name.like(f"%{keyword}%") | Product.barcode.like(f"%{keyword}%"))
+    if category and category != "全部分类":
+        q = q.filter(Product.category == category)
+    total = q.count()
+    rows = q.offset((page - 1) * page_size).limit(page_size).all()
+    return ok({"total": total, "list": [row_to_dict(p) for p in rows]})
+
+def row_to_dict(p):
+    return {"id": p.id, "name": p.name, "barcode": p.barcode,
+            "category": p.category, "sale_price": float(p.sale_price),
+            "cost_price": float(p.cost_price), "stock_in": p.stock_in,
+            "sold": p.sold}
+
+@router.post("")
+def create_product(body: ProductCreate, db: Session = Depends(get_db)):
+    p = Product(**body.model_dump())
+    db.add(p); db.commit(); db.refresh(p)
+    return ok(row_to_dict(p))
+
+@router.put("/{pid}")
+def update_product(pid: int, body: ProductCreate, db: Session = Depends(get_db)):
+    p = db.get(Product, pid)
+    for k, v in body.model_dump().items():
+        setattr(p, k, v)
+    db.commit()
+    return ok(row_to_dict(p))</code></pre></div>
+
+<div class="why"><p><span class="lbl act">作用</span>按时间范围聚合销售流水，输出汇总和商品排行。</p><p><span class="lbl why2">为什么</span>报表全部从 sales_records 聚合，与账单表解耦；用 SQL 的 SUM/GROUP BY 在数据库里算好，比把数据全拉到 Python 再算快得多。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/routers/reports.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from datetime import datetime, timedelta
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from ..database import get_db
+from ..models import SalesRecord, Product
+from ..deps import ok
+
+router = APIRouter(prefix="/api/reports", tags=["报表"])
+
+def _range(period):
+    now = datetime.now()
+    if period == "today":   start = now.replace(hour=0, minute=0, second=0)
+    elif period == "week":  start = now - timedelta(days=7)
+    elif period == "month": start = now.replace(day=1)
+    else:                   start = now.replace(month=1, day=1)
+    return start, now
+
+@router.get("/summary")
+def summary(period: str = "today", db: Session = Depends(get_db)):
+    start, end = _range(period)
+    rows = db.query(SalesRecord).filter(SalesRecord.created_at.between(start, end)).all()
+    sale = sum(float(r.sale_amount) for r in rows)
+    cost = sum(float(r.cost_amount) for r in rows)
+    profit = sum(float(r.profit) for r in rows)
+    return ok({"sales": sale, "cost": cost, "profit": profit,
+               "margin": round(profit / sale * 100, 1) if sale else 0})
+
+@router.get("/ranking")
+def ranking(period: str = "today", db: Session = Depends(get_db)):
+    start, end = _range(period)
+    rows = (db.query(Product.name,
+                     func.sum(SalesRecord.quantity).label("qty"),
+                     func.sum(SalesRecord.sale_amount).label("sale"),
+                     func.sum(SalesRecord.profit).label("profit"))
+            .join(SalesRecord, SalesRecord.product_id == Product.id)
+            .filter(SalesRecord.created_at.between(start, end))
+            .group_by(Product.id).order_by(func.sum(SalesRecord.profit).desc()).all())
+    return ok([{"name": r.name, "qty": int(r.qty),
+                "sale": float(r.sale), "profit": float(r.profit)} for r in rows])
+
+# trend / profit 接口同理：按小时或按天分组聚合即可</code></pre></div>
+
+      <h3>4.8 组装应用入口 + 启动测试</h3>
+<div class="why"><p><span class="lbl act">作用</span>组装 FastAPI 应用：注册路由、开启 CORS、启动时自动建表。</p><p><span class="lbl why2">为什么</span>集中装配一眼能看清应用结构，便于维护；CORS 让前端开发期能正常跨域调接口；create_all 省去手动建表一步。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/app/main.py</span><span class="cp">复制</span></div><pre><code data-lang="py">from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .database import Base, engine
+from .routers import recognize, bills, products, reports
+
+Base.metadata.create_all(bind=engine)   # 首次启动自动建表
+
+app = FastAPI(title="零售商品识别结算系统")
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
+                   allow_methods=["*"], allow_headers=["*"])
+for r in (recognize, bills, products, reports):
+    app.include_router(r.router)
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}</code></pre></div>
+<div class="why"><p><span class="lbl act">作用</span>用 uvicorn 启动后端服务，并在 /docs 测试接口。</p><p><span class="lbl why2">为什么</span>--reload 让改代码后自动重启，提升开发效率；FastAPI 自动生成 /docs 交互文档，不用装 Postman 也能逐个点着测接口。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">终端 · 启动后端</span><span class="cp">复制</span></div><pre><code data-lang="sh">cd backend
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# 打开浏览器访问 http://localhost:8000/docs
+# 这个交互式文档页面可直接点每个接口测试，无需前端</code></pre></div>
+      <div class="box tip"><b>后端自检清单：</b>访问 <span class="inline">/docs</span> 能看到接口列表 → 调 <span class="inline">/api/products</span> 能返回演示商品 → 识别接口能返回带 price 的结果 → 走一遍"建账单→加商品→改数量→结算"看库存是否扣减。<b>全部通过再写前端。</b></div>
+    </section>
+
+    <!-- ============ 第 5 章 ============ -->
+    <section id="sec5">
+      <div class="chap"><div class="num">05</div><h2>前端开发（Vue 3）</h2></div>
+      <p class="sec-intro">前端负责用户看到的一切。这一章从创建工程开始，配置路由和全局账单状态，然后逐一实现四个页面，最后处理摄像头和识别框这两个技术点。</p>
+
+      <h3>5.1 创建工程与安装依赖</h3>
+<div class="why"><p><span class="lbl act">作用</span>用 Vite 脚手架创建 Vue3+TS 项目并安装依赖。</p><p><span class="lbl why2">为什么</span>脚手架帮你配好构建、热更新、TS 编译；pinia/router/axios 分别是状态管理、路由、请求的标准搭配，各司其职。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">终端</span><span class="cp">复制</span></div><pre><code data-lang="sh"># 在 backend 同级目录创建前端工程
+npm create vite@latest frontend -- --template vue-ts
+cd frontend
+npm install
+
+# 安装本项目需要的库
+npm install pinia vue-router axios</code></pre></div>
+
+      <h3>5.2 路由：四个页面</h3>
+<div class="why"><p><span class="lbl act">作用</span>把四个页面映射成四条路由路径。</p><p><span class="lbl why2">为什么</span>路由让页面切换不刷新整页、还能前进后退；集中配置一处，以后加页面只改这个文件。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/router/index.ts</span><span class="cp">复制</span></div><pre><code data-lang="js">import { createRouter, createWebHistory } from 'vue-router'
+import CheckoutView from '../views/CheckoutView.vue'
+import UploadView from '../views/UploadView.vue'
+import ProductsView from '../views/ProductsView.vue'
+import ReportsView from '../views/ReportsView.vue'
+
+export default createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/',            name: 'checkout',  component: CheckoutView, meta: { title: '结算台' } },
+    { path: '/upload',      name: 'upload',    component: UploadView,   meta: { title: '上传识别' } },
+    { path: '/products',    name: 'products',  component: ProductsView, meta: { title: '商品管理' } },
+    { path: '/reports',     name: 'reports',   component: ReportsView,  meta: { title: '经营报表' } },
+  ],
+})</code></pre></div>
+<div class="why"><p><span class="lbl act">作用</span>应用入口：创建 Vue 实例并挂载 Pinia 与路由。</p><p><span class="lbl why2">为什么</span>Pinia 和路由全局只挂载一次，所有组件才能使用；入口保持干净，出问题更容易定位。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/main.ts</span><span class="cp">复制</span></div><pre><code data-lang="js">import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import router from './router'
+import App from './App.vue'
+import './style.css'
+
+createApp(App).use(createPinia()).use(router).mount('#app')</code></pre></div>
+      <p><span class="inline">App.vue</span> 放通用的顶部导航（识结 · 智能结算 / 结算台 / 商品管理 / 经营报表 / 门店信息），用 <span class="inline">&lt;router-view/&gt;</span> 渲染当前页面。</p>
+
+      <h3>5.3 Pinia：全局账单状态（含刷新恢复）</h3>
+      <p>设计稿要求"刷新后可恢复未结算账单"。做法是账单 id 存 localStorage，Pinia 里维护当前账单和明细，所有增减数量、移除都走这里的 action。</p>
+<div class="why"><p><span class="lbl act">作用</span>全局维护当前账单（id、明细、合计），封装增删改查 action。</p><p><span class="lbl why2">为什么</span>多个页面共享同一份账单状态；billId 存 localStorage，刷新页面才能恢复未结算账单；用 computed 自动算合计，各页面不用手算。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/stores/bill.ts</span><span class="cp">复制</span></div><pre><code data-lang="js">import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import api from '../api'
+
+export const useBillStore = defineStore('bill', () => {
+  const billId   = ref&lt;number | null&gt;(Number(localStorage.getItem('billId')) || null)
+  const billNo   = ref('')
+  const items    = ref&lt;any[]&gt;([])
+  const loading  = ref(false)
+
+  const total    = computed(() =&gt; items.value.reduce((s, i) =&gt; s + i.subtotal, 0))
+  const count    = computed(() =&gt; items.value.reduce((s, i) =&gt; s + i.quantity, 0))
+
+  async function ensureBill() {
+    if (billId.value) return
+    const { data } = await api.post('/bills')
+    billId.value = data.data.id
+    billNo.value = data.data.bill_no
+    localStorage.setItem('billId', String(data.data.id))
+  }
+
+  async function load() {
+    if (!billId.value) return
+    loading.value = true
+    try {
+      const { data } = await api.get(`/bills/${billId.value}`)
+      items.value = data.data.items
+      billNo.value = data.data.bill_no
+    } finally { loading.value = false }
+  }
+
+  async function addProduct(productId: number, qty = 1) {
+    await ensureBill()
+    await api.post(`/bills/${billId.value}/items`, { product_id: productId, quantity: qty })
+    await load()
+  }
+
+  async function setQty(itemId: number, qty: number) {
+    await api.patch(`/bills/items/${itemId}`, { quantity: qty })
+    await load()
+  }
+
+  async function removeItem(itemId: number) {
+    await api.delete(`/bills/items/${itemId}`)
+    await load()
+  }
+
+  async function checkout(payment: string) {
+    await api.post(`/bills/${billId.value}/checkout`, { payment_method: payment })
+    localStorage.removeItem('billId')
+    billId.value = null; items.value = []   // 归档并清空
+  }
+
+  return { billId, billNo, items, loading, total, count,
+           load, addProduct, setQty, removeItem, checkout }
+})</code></pre></div>
+
+      <h3>5.4 Axios 封装（统一处理响应与错误）</h3>
+<div class="why"><p><span class="lbl act">作用</span>创建 axios 实例并统一处理请求错误。</p><p><span class="lbl why2">为什么</span>baseURL、超时、错误提示集中管一处，各页面不必重复写 try/catch；统一错误提示也满足‘禁止静默失败’的要求。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/api/index.ts</span><span class="cp">复制</span></div><pre><code data-lang="js">import axios from 'axios'
+
+const api = axios.create({ baseURL: '/api', timeout: 15000 })
+
+api.interceptors.response.use(
+  res =&gt; res,
+  err =&gt; {
+    // 统一错误提示，禁止静默失败
+    const msg = err.response?.data?.message || '网络异常，请重试'
+    console.error('[API Error]', msg)
+    return Promise.reject(err)
+  }
+)
+export default api</code></pre></div>
+<div class="why"><p><span class="lbl act">作用</span>开发期把 /api 开头的请求代理到后端 8000 端口。</p><p><span class="lbl why2">为什么</span>浏览器会拦截跨域请求，走代理后前端就像同源一样访问后端；生产环境交给 Nginx 反代，开发与生产各自职责清晰。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">vite.config.ts（开发代理）</span><span class="cp">复制</span></div><pre><code data-lang="js">export default defineConfig({
+  plugins: [vue()],
+  server: {
+    proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: true } }
+  }
+})</code></pre></div>
+      <div class="box note"><b>代理的作用：</b>前端跑在 5173，后端在 8000，直接跨域请求会被浏览器拦截。配置代理后，前端请求 <span class="inline">/api/xxx</span> 会被 Vite 转发到后端，就像同一个域名一样，开发期免跨域烦恼。</div>
+
+      <h3>5.5 结算台页面（摄像头识别）</h3>
+      <p>技术要点：用 <span class="inline">getUserMedia</span> 打开摄像头 → 视频流显示在 <span class="inline">&lt;video&gt;</span> → 拍照时把当前帧画到 canvas 并转成 Blob → 上传识别 → 自动入账。</p>
+<div class="why"><p><span class="lbl act">作用</span>打开摄像头、抓帧、上传识别、自动入账。</p><p><span class="lbl why2">为什么</span>video 元素不能直接上传，必须用 canvas 把当前帧画成图片再转 Blob；识别成功立刻调用 addProduct，实现设计稿要求的‘自动入账、无手动按钮’；onUnmounted 关闭摄像头避免占用。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/views/CheckoutView.vue（核心逻辑）</span><span class="cp">复制</span></div><pre><code data-lang="js">&lt;script setup lang="ts"&gt;
+import { ref, onMounted, onUnmounted } from 'vue'
+import api from '../api'
+import { useBillStore } from '../stores/bill'
+
+const video  = ref&lt;HTMLVideoElement&gt;()
+const canvas = ref&lt;HTMLCanvasElement&gt;()
+const bill   = useBillStore()
+const lastResult = ref&lt;any&gt;(null)
+let stream: MediaStream
+
+onMounted(async () =&gt; {
+  // 打开摄像头
+  stream = await navigator.mediaDevices.getUserMedia({ video: true })
+  if (video.value) { video.value.srcObject = stream; await video.value.play() }
+  bill.load()   // 恢复未结算账单
+})
+onUnmounted(() =&gt; stream?.getTracks().forEach(t =&gt; t.stop()))
+
+async function captureAndRecognize() {
+  const c = canvas.value!, v = video.value!
+  c.width = v.videoWidth; c.height = v.videoHeight
+  c.getContext('2d')!.drawImage(v, 0, 0)
+  c.toBlob(async (blob) =&gt; {
+    const fd = new FormData(); fd.append('file', blob!)
+    const { data } = await api.post('/recognize/camera', fd)
+    lastResult.value = data.data[0]
+    // 自动入账：逐件加入账单
+    for (const it of data.data) {
+      if (it.product_id) await bill.addProduct(it.product_id, 1)
+    }
+  }, 'image/jpeg')
+}
+&lt;/script&gt;</code></pre></div>
+      <p>模板部分按设计稿还原：左侧"商品识别"卡片（tab 切换、取景框、识别卡片），右侧"当前账单"卡片（明细行、数量胶囊、小计列、合计、结算按钮）。数量控件样式：</p>
+<div class="why"><p><span class="lbl act">作用</span>数量控件与金额列的结构及样式。</p><p><span class="lbl why2">为什么</span>设计稿要求数量与金额分成两列，避免连写成‘-2瓶 +4元’的歧义；金额单独右对齐并带‘小计’标签，读起来一目了然。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">数量胶囊 + 小计列（CSS）</span><span class="cp">复制</span></div><pre><code data-lang="html">&lt;div class="row"&gt;
+  &lt;img class="thumb" :src="item.img" /&gt;
+  &lt;div class="info"&gt;{{ item.product_name }}&lt;small&gt;¥{{ item.unit_price }} / 件&lt;/small&gt;&lt;/div&gt;
+  &lt;div class="qty"&gt;                       &lt;!-- 88px 浅灰胶囊，两端对齐 --&gt;
+    &lt;button @click="bill.setQty(item.id, item.quantity-1)"&gt;−&lt;/button&gt;
+    &lt;span&gt;{{ item.quantity }}&lt;/span&gt;
+    &lt;button @click="bill.setQty(item.id, item.quantity+1)"&gt;+&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class="subtotal"&gt;                  &lt;!-- 金额单独成列、右对齐 --&gt;
+    &lt;small&gt;小计&lt;/small&gt;
+    &lt;strong&gt;¥{{ item.subtotal.toFixed(2) }}&lt;/strong&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+      <div class="box err"><b>严禁的写法：</b>把数量和金额拼成一行文字 <code>- 2瓶 + ¥4.00</code>。这会造成"4 元到底是单价还是小计"的歧义。设计稿要求数量控件和金额是<b>两个独立的列</b>。</div>
+
+      <h3>5.6 上传识别页面（绘制检测框）</h3>
+      <p>技术要点：图片上传后，后端返回每个商品的 <span class="inline">box: [x1,y1,x2,y2]</span> 坐标。前端用绝对定位的 div 画框，标注商品名和置信度；识别完成自动入账并提示件数。</p>
+<div class="why"><p><span class="lbl act">作用</span>上传图片、接收识别结果、自动入账并提示件数。</p><p><span class="lbl why2">为什么</span>multipart/form-data 是上传文件的标准格式；识别完直接入账符合‘无需手动加入’的交互；提示语让用户清楚刚刚发生了什么。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/views/UploadView.vue（画框逻辑）</span><span class="cp">复制</span></div><pre><code data-lang="js">const boxes = ref&lt;any[]&gt;([])
+const msg    = ref('')
+
+async function onUpload(e: Event) {
+  const file = (e.target as HTMLInputElement).files![0]
+  const fd = new FormData(); fd.append('file', file)
+  const { data } = await api.post('/recognize/upload', fd)
+  boxes.value = data.data
+  for (const it of data.data) {
+    if (it.product_id) await bill.addProduct(it.product_id, 1)
+  }
+  msg.value = `识别完成，${data.data.length} 件商品已自动加入账单`
+}</code></pre></div>
+<div class="why"><p><span class="lbl act">作用</span>按后端返回的 box 坐标，在图片上叠加绘制识别框。</p><p><span class="lbl why2">为什么</span>坐标直接来自后端检测结果，前端只负责渲染，画出来的框和真实识别位置一致；绝对定位叠在图片上，简洁又不易错位。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">模板：叠加检测框</span><span class="cp">复制</span></div><pre><code data-lang="html">&lt;div class="image-wrap"&gt;
+  &lt;img :src="preview" /&gt;
+  &lt;div v-for="(b, i) in boxes" :key="i" class="dbox"
+       :style="{ left: b.box[0]+'px', top: b.box[1]+'px',
+                 width:(b.box[2]-b.box[0])+'px', height:(b.box[3]-b.box[1])+'px' }"&gt;
+    &lt;span&gt;{{ b.name }} {{ (b.confidence*100).toFixed(0) }}%&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre></div>
+      <div class="box note"><b>支付方式单选：</b>用 <span class="inline">wechat / alipay / cash</span> 三个值绑定到 <span class="inline">payment</span> 变量，点"确认结算"时调用 <span class="inline">bill.checkout(payment)</span>。结算成功后账单归档并清空，报表随之更新。</div>
+
+      <h3>5.7 商品管理与报表页面</h3>
+      <p>这两个页面以"表格 + 表单 + 图表"为主，逻辑比识别简单：<b>商品管理</b>用 GET 列表 + POST/PUT 新增编辑；<b>报表</b>用四个 GET 接口拿数据，用原生 div 或 ECharts 画柱状图。切换"今日/本周/本月/本年"时把 <span class="inline">period</span> 参数传给接口重新拉取。</p>
+<div class="why"><p><span class="lbl act">作用</span>并行拉取汇总与排行，切换 period 重新取数。</p><p><span class="lbl why2">为什么</span>Promise.all 并行请求减少等待时间；把 period 传给后端、聚合逻辑放后端，前端只管展示，切换时间维度只需改参数。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">src/views/ReportsView.vue（取数示例）</span><span class="cp">复制</span></div><pre><code data-lang="js">const period = ref('today')
+const summary = ref({ sales: 0, cost: 0, profit: 0, margin: 0 })
+const ranking = ref&lt;any[]&gt;([])
+
+async function load() {
+  const [s, r] = await Promise.all([
+    api.get('/reports/summary', { params: { period: period.value } }),
+    api.get('/reports/ranking', { params: { period: period.value } }),
+  ])
+  summary.value = s.data.data
+  ranking.value = r.data.data
+}
+// 切换 period 时调用 load()，即可实现今日/本周/本月/本年切换</code></pre></div>
+      <div class="box tip"><b>前端自检清单：</b>四屏能正常切换、样式和设计稿一致 → 摄像头能打开并拍照 → 识别后账单自动更新、无手动加入按钮 → 数量 ± 后小计和合计正确 → 结算后账单清空 → 报表数字刷新。<b>至此主链路全通。</b></div>
+    </section>
+
+    <!-- ============ 第 6 章 ============ -->
+    <section id="sec6">
+      <div class="chap"><div class="num">06</div><h2>前后端联调</h2></div>
+      <p class="sec-intro">前后端各自写完后，要把它们接起来。这一章讲清请求怎么走、字段怎么对齐、以及联调时最常见的坑。</p>
+
+      <h3>6.1 一次完整请求的流转</h3>
+      <div class="flow">
+        <div class="n">用户点按钮<small>Vue 组件</small></div><div class="ar">→</div>
+        <div class="n">Axios 发请求<small>/api/...</small></div><div class="ar">→</div>
+        <div class="n hi">Vite/Docker 代理<small>转发到 8000</small></div><div class="ar">→</div>
+        <div class="n hi">FastAPI 路由<small>校验 + 查库</small></div><div class="ar">→</div>
+        <div class="n">返回 JSON<small>{code,data}</small></div><div class="ar">→</div>
+        <div class="n">Pinia 更新<small>界面刷新</small></div>
+      </div>
+
+      <div class="why"><p><span class="lbl act">作用</span>展示从用户点击到界面刷新，一次请求经过的完整路径和每一站负责什么。</p><p><span class="lbl why2">为什么</span>理解这条链路，联调时就能按站点逐段定位问题（是前端没发、代理没转，还是后端报错），而不是瞎猜；前后端分离的边界也一目了然。</p></div>
+
+      <h3>6.2 前后端字段必须对齐</h3>
+      <p>联调 90% 的问题都是"字段对不上"。下面这张表是你写代码时的对照表，前端读的字段名必须和后端返回的一致。</p>
+      <table>
+        <thead><tr><th>场景</th><th>后端返回字段</th><th>前端使用</th></tr></thead>
+        <tbody>
+          <tr><td>识别结果</td><td><code>product_id, sale_price, confidence, box</code></td><td>自动入账用 product_id；画框用 box；置信度显示用 confidence</td></tr>
+          <tr><td>账单明细</td><td><code>id, product_name, quantity, unit_price, subtotal</code></td><td>数量控件改 quantity（传明细 id）；金额列显示 subtotal</td></tr>
+          <tr><td>统一响应</td><td><code>code, message, data</code></td><td>Axios 里取 <code>res.data.data</code> 才是真正数据</td></tr>
+          <tr><td>报表汇总</td><td><code>sales, cost, profit, margin</code></td><td>KPI 四张卡片分别绑定</td></tr>
+        </tbody>
+      </table>
+      <div class="box err"><b>最常见的坑：</b>后端返回 <span class="inline">{code:0, data:[...]}</span>，前端直接 <span class="inline">res.data</span> 当数组用，结果页面空白。记住统一响应有两层包裹，真正的数据在 <span class="inline">res.data.data</span>。</div>
+
+      <h3>6.3 联调顺序建议</h3>
+      <div class="steps">
+        <div class="step"><h4>先起后端</h4><p>访问 <span class="inline">/docs</span>，用页面上的 "Try it out" 把每个接口点一遍，确认返回数据结构正确。</p></div>
+        <div class="step"><h4>再起前端</h4><p><span class="inline">npm run dev</span>，确认代理生效：浏览器控制台 Network 里看 <span class="inline">/api/...</span> 请求是不是 200。</p></div>
+        <div class="step"><h4>走主链路</h4><p>识别 → 自动入账 → 改数量 → 结算 → 看报表 → 看库存。每一步都对照数据库确认数据真的变了。</p></div>
+      </div>
+    </section>
+
+    <!-- ============ 第 7 章 ============ -->
+    <section id="sec7">
+      <div class="chap"><div class="num">07</div><h2>Docker 部署</h2></div>
+      <p class="sec-intro">最后一步：把前端、后端、数据库打包成三个容器，用一条命令启动。这样换台机器也能秒级复现整套环境。</p>
+
+      <h3>7.1 后端 Dockerfile</h3>
+<div class="why"><p><span class="lbl act">作用</span>把后端应用打包成 Docker 镜像。</p><p><span class="lbl why2">为什么</span>镜像一次构建、到处运行，环境完全一致；用 slim 基础镜像体积更小、启动更快。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">backend/Dockerfile</span><span class="cp">复制</span></div><pre><code data-lang="sh">FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+COPY . .
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre></div>
+
+      <h3>7.2 Nginx 托管前端 + 反向代理</h3>
+<div class="why"><p><span class="lbl act">作用</span>托管前端静态文件，并把 /api 反向代理到后端。</p><p><span class="lbl why2">为什么</span>一个 Nginx 同时解决前端托管和跨域问题；try_files 让 Vue 的 history 路由刷新时不 404。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">nginx.conf</span><span class="cp">复制</span></div><pre><code data-lang="sh">server {
+    listen 80;
+    root /usr/share/nginx/html;
+    location / { try_files $uri $uri/ /index.html; }   # Vue history 路由
+    location /api/ {
+        proxy_pass http://backend:8000/api/;          # /api 反代到后端
+    }
+}</code></pre></div>
+      <p>前端 Dockerfile 用多阶段构建：先用 node 镜像 <span class="inline">npm run build</span> 生成 dist，再把 dist 拷进 nginx 镜像。</p>
+<div class="why"><p><span class="lbl act">作用</span>多阶段构建前端镜像：node 构建，nginx 托管产物。</p><p><span class="lbl why2">为什么</span>构建环境和运行镜像分离，最终镜像里只有静态文件，体积小、更安全，也不需要把 node 带进生产环境。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">frontend/Dockerfile</span><span class="cp">复制</span></div><pre><code data-lang="sh">FROM node:20 AS builder
+WORKDIR /app
+COPY . .
+RUN npm install && npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY ../nginx.conf /etc/nginx/conf.d/default.conf</code></pre></div>
+
+      <h3>7.3 docker-compose.yml（三服务编排）</h3>
+<div class="why"><p><span class="lbl act">作用</span>编排 mysql / backend / frontend 三个服务。</p><p><span class="lbl why2">为什么</span>一条命令拉起整套系统；healthcheck + depends_on 保证后端等 MySQL 真正就绪再启动，避免启动失败；volume 让数据库数据持久化。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">docker-compose.yml</span><span class="cp">复制</span></div><pre><code data-lang="py">services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: retail_db
+    volumes:
+      - mysql_data:/var/lib/mysql          # 数据持久化，容器删了数据还在
+    healthcheck:                           # 健康检查：后端要等 MySQL 真正就绪
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p123456"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: mysql                       # Docker 内用服务名当域名
+      MOCK_RECOGNITION: "true"
+    depends_on:
+      mysql:
+        condition: service_healthy         # 依赖 MySQL 健康检查通过
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:</code></pre></div>
+<div class="why"><p><span class="lbl act">作用</span>构建并启动所有服务，实时查看日志。</p><p><span class="lbl why2">为什么</span>--build 确保改动过的代码和 Dockerfile 重新打进镜像；logs -f 能实时看后端输出，排错最直接。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">终端 · 一键启动</span><span class="cp">复制</span></div><pre><code data-lang="sh">docker compose up -d --build
+# 访问 http://localhost 打开前端
+# 访问 http://localhost:8000/docs 看后端接口文档
+docker compose logs -f backend   # 看后端日志排错</code></pre></div>
+      <div class="box warn"><b>坑点提醒：</b>①Docker 内数据库地址是服务名 <span class="inline">mysql</span>，不是 localhost；②一定要配 healthcheck + <span class="inline">condition: service_healthy</span>，否则后端会在 MySQL 还没起来时抢先连接而启动失败；③换配置后记得 <span class="inline">--build</span> 重新构建镜像。</div>
+    </section>
+
+    <!-- ============ 第 8 章 ============ -->
+    <section id="sec8">
+      <div class="chap"><div class="num">08</div><h2>运行验证与排错</h2></div>
+      <p class="sec-intro">按清单逐项打勾，确认系统真的能用了。遇到问题先查这一章。</p>
+
+      <h3>8.1 主链路验收清单</h3>
+      <table>
+        <thead><tr><th>#</th><th>验证动作</th><th>预期结果</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>打开结算台，允许摄像头</td><td>取景框显示实时画面</td></tr>
+          <tr><td>2</td><td>点"拍照识别并加入账单"</td><td>识别卡片出现，账单自动多一条商品，绿色"已自动加入账单"</td></tr>
+          <tr><td>3</td><td>点数量 + / −</td><td>数量变化，小计和顶部合计同步变化</td></tr>
+          <tr><td>4</td><td>切到上传识别，传一张图</td><td>图片上出现绿色检测框，标注商品名+置信度，自动入账</td></tr>
+          <tr><td>5</td><td>选微信支付，点确认结算</td><td>提示成功，账单清空</td></tr>
+          <tr><td>6</td><td>切到经营报表</td><td>销售额、利润等非 0，排行出现刚买的商品</td></tr>
+          <tr><td>7</td><td>查 products 表</td><td>对应商品 stock_in 减少、sold 增加</td></tr>
+        </tbody>
+      </table>
+
+      <h3>8.2 常见问题排查</h3>
+      <div class="two-col">
+        <div class="card"><div class="t"><i>1</i>后端连不上数据库</div><p style="font-size:13px;color:var(--sub);margin:0">检查 <span class="inline">.env</span> 的 DB_HOST：本地开发是 localhost，Docker 里是 mysql。确认 MySQL 已启动、密码正确、retail_db 库已建。</p></div>
+        <div class="card"><div class="t"><i>2</i>前端请求 404 / 跨域</div><p style="font-size:13px;color:var(--sub);margin:0">开发期看 <span class="inline">vite.config.ts</span> 代理是否正确；Docker 期看 <span class="inline">nginx.conf</span> 的 proxy_pass 是否指向 backend:8000。</p></div>
+        <div class="card"><div class="t"><i>3</i>摄像头打不开</div><p style="font-size:13px;color:var(--sub);margin:0">浏览器要求 HTTPS 或 localhost 才允许 getUserMedia；检查浏览器权限是否允许摄像头；确认没有别的程序占用。</p></div>
+        <div class="card"><div class="t"><i>4</i>识别后账单没更新</div><p style="font-size:13px;color:var(--sub);margin:0">确认识别结果的 product_id 不为空（条码要能在 products 表匹配到）；检查前端是否取了 <span class="inline">res.data.data</span>。</p></div>
+        <div class="card"><div class="t"><i>5</i>报表全是 0</div><p style="font-size:13px;color:var(--sub);margin:0">报表读的是 sales_records，只有结算成功才会写入。先确认第 5 步结算真的成功了。</p></div>
+        <div class="card"><div class="t"><i>6</i>结算报库存不足</div><p style="font-size:13px;color:var(--sub);margin:0">商品 stock_in 小于购买数量时接口返回 1002 并整体回滚。去商品管理增加入库数量即可。</p></div>
+      </div>
+
+      <h3>8.3 接入真实识别模型：用 best.pt（进阶）</h3>
+      <p>项目根目录已提供训练好的权重 <span class="inline">best.pt</span>：它是 <b>YOLO11n</b> 检测模型，能识别 <b>200 个中文商品类别</b>（0–199，如"旺仔牛奶""伊利纯牛奶""农夫山泉饮用天然水"），输出每个商品的类别名、置信度和检测框坐标。它是检测模型，<b>不输出条码</b>，所以按商品名去 products 表匹配。把 mock 换成它只需三步：</p>
+      <div class="steps">
+        <div class="step"><h4>安装依赖、放好权重</h4><p>在虚拟环境执行 <span class="inline">pip install ultralytics</span>（会一并装 torch，体积较大）。把项目根目录的 <span class="inline">best.pt</span> 复制到 <span class="inline">backend/</span> 下（与 requirements.txt 同级），这样 Docker 的 <span class="inline">COPY . .</span> 会自动把权重带进镜像。</p></div>
+        <div class="step"><h4>用 _real_recognize 识别</h4><p>第 4.5 节的 recognizer.py 已写好：<span class="inline">YOLO("best.pt")</span> 加载权重 → <span class="inline">predict(img, conf=0.25)</span> 推理 → 取 <span class="inline">box.xyxy</span> 坐标、置信度、<span class="inline">res.names[cls_id]</span> 类别名。首次调用才加载模型，避免拖慢启动。</p></div>
+        <div class="step"><h4>关闭 mock 开关</h4><p>把 <span class="inline">.env</span> 里 <span class="inline">MOCK_RECOGNITION=false</span>，重启后端即可，前端和接口无需改动。</p></div>
+      </div>
+<div class="why"><p><span class="lbl act">作用</span>一个独立小脚本，用来验证 best.pt 能加载、类别数正确、推理能出结果。</p><p><span class="lbl why2">为什么</span>先把"模型本身能不能用"和"接口/前端是否接通"分开验证，出问题时能立刻判断是权重问题还是代码问题，排查快得多。</p></div>
+      <div class="code"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="fn">test_best.py（单独验证权重可用）</span><span class="cp">复制</span></div><pre><code data-lang="py">from ultralytics import YOLO
+
+model = YOLO("best.pt")                 # 加载权重
+print(len(model.names), "个类别")        # 200
+print(list(model.names.items())[:5])    # 前几个类别名
+
+results = model.predict("test.jpg", conf=0.25, verbose=False)
+for b in results[0].boxes:
+    print(results[0].names[int(b.cls[0])],   # 商品类别名
+          round(float(b.conf[0]), 3),        # 置信度
+          [int(v) for v in b.xyxy[0]])       # 检测框 [x1,y1,x2,y2]</code></pre></div>
+      <div class="box warn"><b>用 best.pt 后商品要"对得上号"：</b>真实识别返回的是类别名（如"旺仔牛奶"），系统会拿它去 <span class="inline">products</span> 表按 <span class="inline">name</span> 匹配；表里没有同名商品时识别结果照常显示，但 <span class="inline">product_id</span> 为空，<b>不会自动入账</b>。所以商品管理里的商品名要和 best.pt 类别名一致（seed.sql 的 5 条演示数据已按 best.pt 类别名准备）。200 个类别的完整清单可用 <span class="inline">model.names</span> 读出。</div>
+      <div class="box tip"><b>恭喜你！</b>走到这里，你已经完整走完了从环境搭建到部署上线的全过程。这套"识别→自动入账→改数量→结算→报表→扣库存"的架构，是很多零售 AI 应用的通用骨架，学会它可以迁移到无数场景。</div>
+    </section>
+
+    <!-- ============ 附录 ============ -->
+    <section id="sec9">
+      <div class="chap"><div class="num">A</div><h2>附录 · 速查表</h2></div>
+      <h3>API 接口一览</h3>
+      <table>
+        <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>POST</td><td><code>/api/recognize/camera</code></td><td>摄像头拍照识别</td></tr>
+          <tr><td>POST</td><td><code>/api/recognize/upload</code></td><td>上传图片识别</td></tr>
+          <tr><td>POST</td><td><code>/api/bills</code></td><td>创建账单</td></tr>
+          <tr><td>GET</td><td><code>/api/bills/{id}</code></td><td>查账单明细</td></tr>
+          <tr><td>POST</td><td><code>/api/bills/{id}/items</code></td><td>加入商品</td></tr>
+          <tr><td>PATCH</td><td><code>/api/bills/items/{id}</code></td><td>改数量</td></tr>
+          <tr><td>DELETE</td><td><code>/api/bills/items/{id}</code></td><td>移除商品</td></tr>
+          <tr><td>POST</td><td><code>/api/bills/{id}/checkout</code></td><td>结算 + 扣库存 + 写流水</td></tr>
+          <tr><td>GET / POST</td><td><code>/api/products</code></td><td>商品列表 / 新增</td></tr>
+          <tr><td>PUT</td><td><code>/api/products/{id}</code></td><td>编辑商品</td></tr>
+          <tr><td>GET</td><td><code>/api/reports/summary?period=</code></td><td>汇总 KPI</td></tr>
+          <tr><td>GET</td><td><code>/api/reports/trend</code></td><td>销售趋势</td></tr>
+          <tr><td>GET</td><td><code>/api/reports/profit</code></td><td>利润统计</td></tr>
+          <tr><td>GET</td><td><code>/api/reports/ranking</code></td><td>销售排行</td></tr>
+        </tbody>
+      </table>
+
+      <h3>错误码约定</h3>
+      <table>
+        <thead><tr><th>错误码</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>成功</td></tr>
+          <tr><td><code>1001</code></td><td>商品不存在</td></tr>
+          <tr><td><code>1002</code></td><td>库存不足</td></tr>
+          <tr><td>1003</td><td>账单状态错误 / 不存在</td></tr>
+        </tbody>
+      </table>
+
+      <h3>零基础术语小词典</h3>
+      <ul class="clean">
+        <li><b>API / 接口：</b>前后端约定的通信方式，前端发请求、后端返回数据。</li>
+        <li><b>ORM（SQLAlchemy）：</b>把数据库表变成 Python 类，用操作对象的方式操作数据库。</li>
+        <li><b>Pinia / Store：</b>Vue 的全局状态管理，放"当前账单"这种多个页面共享的数据。</li>
+        <li><b>Mock：</b>用假数据模拟真实服务，用来在真模型接入前把流程跑通。</li>
+        <li><b>事务（Transaction）：</b>一组数据库操作要么全成功、要么全回滚，保证数据一致。</li>
+      </ul>
+      <div class="box note" style="margin:14px 0 0"><b>学习就要动手。</b>照着这份文档把代码敲一遍，跑通主链路，你就已经超过大多数人。祝你编码顺利！</div>
+    </section>
+
+  </main>
+</div>
+<button class="backtop" id="backtop">↑</button>
+<script>
+// 阅读进度 + 目录高亮 + 返回顶部
+var progress=document.getElementById('progress');
+var links=[].slice.call(document.querySelectorAll('.sidebar a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+function onScroll(){
+  var h=document.documentElement;
+  var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;
+  progress.style.width=p+'%';
+  var cur=-1;
+  secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=120)cur=i});
+  links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+  document.getElementById('backtop').classList.toggle('show',h.scrollTop>400);
+}
+window.addEventListener('scroll',onScroll);onScroll();
+document.getElementById('backtop').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+
+// 代码复制
+document.addEventListener('click',function(e){
+  if(e.target.classList.contains('cp')){
+    var code=e.target.closest('.code').querySelector('code');
+    navigator.clipboard.writeText(code.innerText);
+    var old=e.target.textContent;e.target.textContent='已复制 ✓';
+    setTimeout(function(){e.target.textContent=old},1200);
+  }
+});
+
+// 轻量语法高亮（支持 python / sql / js / bash / json / html）
+var KW={
+  py:['def','class','import','from','as','return','if','else','elif','for','in','while','True','False','None','async','await','with','try','except','raise','yield','lambda','pass','not','and','or','is','new','super','self'],
+  sql:['CREATE','TABLE','IF','NOT','EXISTS','PRIMARY','KEY','AUTO_INCREMENT','UNIQUE','DEFAULT','NULL','INSERT','INTO','VALUES','SELECT','FROM','WHERE','AND','OR','ORDER','BY','GROUP','LIMIT','UPDATE','SET','DELETE','ALTER','ADD','REFERENCES','FOREIGN','ON','CASCADE','DECIMAL','VARCHAR','INT','DATETIME','TIMESTAMP','TEXT','BOOLEAN','UNSIGNED','AS','SUM','COUNT','CASE','WHEN','THEN','END','DESC','ASC'],
+  js:['const','let','var','function','return','if','else','for','while','import','from','export','default','async','await','new','class','extends','try','catch','throw','true','false','null','undefined','this','=>','interface','type','defineComponent','ref','reactive','computed','onMounted','defineStore'],
+  sh:['cd','npm','pip','python','docker','git','sudo','mkdir','cp','mv','rm','curl','echo','export','pnpm','yarn'],
+  json:['true','false','null'],
+  html:[]
+};
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function highlight(code,lang){
+  var raw=code.textContent;
+  var kws=KW[lang]||[];
+  var out='',i=0,n=raw.length;
+  function isKw(w){return kws.indexOf(w)>=0||(lang==='sql'&&kws.indexOf(w.toUpperCase())>=0)}
+  while(i<n){
+    var c=raw[i];
+    // 注释
+    if((lang==='py'||lang==='sh')&&c==='#'){var j=raw.indexOf('\n',i);j=j<0?n:j;out+='<span class="tk-cm">'+esc(raw.slice(i,j))+'</span>';i=j;continue}
+    if((lang==='sql')&&c==='-'&&raw[i+1]==='-'){var j=raw.indexOf('\n',i);j=j<0?n:j;out+='<span class="tk-cm">'+esc(raw.slice(i,j))+'</span>';i=j;continue}
+    if((lang==='js'||lang==='json')&&c==='/'&&raw[i+1]==='/'){var j=raw.indexOf('\n',i);j=j<0?n:j;out+='<span class="tk-cm">'+esc(raw.slice(i,j))+'</span>';i=j;continue}
+    // 字符串
+    if(c==="'"||c==='"'||c==='`'){var q=c,j=i+1;while(j<n){if(raw[j]==='\\'){j+=2;continue}if(raw[j]===q){j++;break}j++}out+='<span class="tk-st">'+esc(raw.slice(i,j))+'</span>';i=j;continue}
+    // 数字
+    if(/[0-9]/.test(c)){var j=i;while(j<n&&/[0-9.]/.test(raw[j]))j++;out+='<span class="tk-nu">'+raw.slice(i,j)+'</span>';i=j;continue}
+    // 标识符
+    if(/[A-Za-z_]/.test(c)){var j=i;while(j<n&&/[A-Za-z0-9_$]/.test(raw[j]))j++;var w=raw.slice(i,j);var after=raw[j];
+      if(isKw(w))out+='<span class="tk-kw">'+esc(w)+'</span>';
+      else if(after==='(')out+='<span class="tk-fn">'+esc(w)+'</span>';
+      else out+=esc(w);
+      i=j;continue}
+    out+=esc(c);i++;
+  }
+  return out;
+}
+document.querySelectorAll('.code code').forEach(function(c){
+  var lang=c.getAttribute('data-lang')||'py';
+  c.innerHTML=highlight(c,lang);
+});
+</script>
+</body>
+</html>

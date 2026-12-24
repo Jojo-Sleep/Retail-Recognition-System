@@ -1,0 +1,10 @@
+# 环境变量文件（含数据库密码等敏感信息，禁止提交）
+.env
+.env.*
+!.env.example
+
+# IDE / 编辑器
+.idea/
+
+# Trae 工作目录缓存
+.workbuddy/
