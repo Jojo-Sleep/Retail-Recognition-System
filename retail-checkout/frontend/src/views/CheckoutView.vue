@@ -6,6 +6,13 @@ import { useBillStore } from '../stores/bill'
 const bill = useBillStore()
 const mode = ref<'camera' | 'upload'>('camera')
 
+const PAYMENTS = [
+  { value: 'wechat', label: '微信支付' },
+  { value: 'alipay', label: '支付宝' },
+  { value: 'cash', label: '现金' },
+]
+const payment = ref('wechat')
+
 const video = ref<HTMLVideoElement>()
 const canvas = ref<HTMLCanvasElement>()
 const cameraReady = ref(false)
@@ -142,18 +149,36 @@ function boxStyle(b: any) {
   }
 }
 
+async function changeQty(item: any, delta: number) {
+  if (busy.value) return
+  message.value = ''
+  try {
+    if (item.quantity + delta < 1) await bill.removeItem(item.id)
+    else await bill.setQty(item.id, item.quantity + delta)
+  } catch (e: any) {
+    message.value = '修改数量失败：' + (e?.response?.data?.message || e?.message || '请重试')
+    await bill.load()
+  }
+}
+
 async function takeAway() {
   const list = bill.items
-  if (list.length) await bill.removeItem(list[list.length - 1].id)
-  lastResult.value = null
+  if (!list.length) return
   message.value = ''
+  try {
+    await bill.removeItem(list[list.length - 1].id)
+  } catch (e: any) {
+    message.value = '移除失败：' + (e?.response?.data?.message || e?.message || '请重试')
+    return
+  }
+  lastResult.value = null
 }
 
 async function doCheckout() {
   if (!bill.items.length || busy.value) return
   busy.value = true
   try {
-    await bill.checkout('wechat')
+    await bill.checkout(payment.value)
     lastResult.value = null
     boxes.value = []
     preview.value = ''
@@ -278,9 +303,9 @@ async function doCheckout() {
             <div class="sub mono">¥{{ item.unit_price.toFixed(2) }} / 件</div>
           </div>
           <div class="qty">
-            <button @click="item.quantity <= 1 ? bill.removeItem(item.id) : bill.setQty(item.id, item.quantity - 1)">−</button>
+            <button @click="changeQty(item, -1)">−</button>
             <span class="mono">{{ item.quantity }}</span>
-            <button @click="bill.setQty(item.id, item.quantity + 1)">+</button>
+            <button @click="changeQty(item, 1)">+</button>
           </div>
           <div class="subtotal">
             <span class="label">小计</span>
@@ -294,6 +319,14 @@ async function doCheckout() {
         <div class="line"><span>商品小计</span><span class="mono">¥{{ bill.total.toFixed(2) }}</span></div>
       </div>
       <div class="total"><span>合计</span><span class="mono big">¥ {{ bill.total.toFixed(2) }}</span></div>
+
+      <div class="pay-label">支付方式</div>
+      <div class="payrow">
+        <button v-for="p in PAYMENTS" :key="p.value"
+                :class="{ active: payment === p.value }" @click="payment = p.value">
+          {{ p.label }}
+        </button>
+      </div>
 
       <button class="btn block" :disabled="!bill.items.length || busy" @click="doCheckout">结算</button>
       <button class="btn ghost block" :disabled="!bill.items.length" @click="takeAway">拿走当前商品，继续识别</button>
@@ -374,6 +407,10 @@ async function doCheckout() {
 .line { display: flex; justify-content: space-between; padding: 3px 0; color: var(--sub); }
 .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; font-weight: 700; }
 .total .big { font-size: 22px; }
+.pay-label { font-size: 12px; color: var(--sub); margin-top: 14px; }
+.payrow { display: flex; gap: 8px; margin: 8px 0 2px; }
+.payrow button { flex: 1; border: 1px solid var(--line); background: #F7F8FA; border-radius: 8px; padding: 8px 0; font-size: 12px; cursor: pointer; color: var(--sub); }
+.payrow button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 .empty { color: var(--muted); font-size: 13px; padding: 24px 0; text-align: center; }
 .hidden-canvas { display: none; }
 </style>

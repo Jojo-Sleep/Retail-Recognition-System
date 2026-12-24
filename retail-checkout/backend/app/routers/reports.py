@@ -13,7 +13,8 @@ def _range(period: str):
     if period == 'today':
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     elif period == 'week':
-        start = now - timedelta(days=7)
+        start = (now - timedelta(days=now.weekday())).replace(
+            hour=0, minute=0, second=0, microsecond=0)  # 本周一零点
     elif period == 'month':
         start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     else: # year

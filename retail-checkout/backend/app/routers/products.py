@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from ..database import get_db
 from ..models import Product
 from ..schemas import ProductCreate
@@ -42,8 +43,12 @@ def list_products(keyword: str = "", category: str = "", page: int = 1,
 @router.post("")
 def create_product(body: ProductCreate, db: Session = Depends(get_db)):
     p = Product(**body.model_dump())
-    db.add(p);
-    db.commit();
+    db.add(p)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return fail(1004, "条码已存在")
     db.refresh(p)
     return ok(row_to_dict(p))
 
@@ -55,6 +60,10 @@ def update_product(pid: int, body: ProductCreate, db: Session = Depends(get_db))
         return fail(1001, "商品不存在")
     for k, v in body.model_dump().items():
         setattr(p, k, v)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return fail(1004, "条码已存在")
     db.refresh(p)
     return ok(row_to_dict(p))

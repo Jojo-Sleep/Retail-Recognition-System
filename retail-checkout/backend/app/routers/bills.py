@@ -1,4 +1,4 @@
-from unicodedata import bidirectional
+import logging
 import uuid
 from datetime import datetime
 from fastapi import APIRouter, Depends
@@ -9,6 +9,7 @@ from ..deps import ok, fail
 from ..schemas import ItemAdd, ItemQtyUpdate, Checkout
 
 router = APIRouter(prefix='/api/bills', tags=['账单'])
+logger = logging.getLogger(__name__)
 
 def _recalc_total(db, bill_id):
     bill = db.get(Bill, bill_id)
@@ -78,6 +79,9 @@ def update_qty(item_id: int, body: ItemQtyUpdate, db: Session = Depends(get_db))
     item = db.get(BillItem, item_id)
     if not item:
         return fail(1003, "商品明细不存在")
+    bill = db.get(Bill, item.bill_id)
+    if not bill or bill.status != 'open':
+        return fail(1003, "账单不可编辑")
     item.quantity = body.quantity
     item.subtotal = float(item.unit_price) * item.quantity
     db.commit()
@@ -90,6 +94,9 @@ def remove_item(item_id: int, db: Session = Depends(get_db)):
     item = db.get(BillItem, item_id)
     if not item:
         return fail(1003, "明细不存在")
+    bill = db.get(Bill, item.bill_id)
+    if not bill or bill.status != 'open':
+        return fail(1003, "账单不可编辑")
     bid = item.bill_id
     db.delete(item);
     db.commit()
@@ -105,11 +112,20 @@ def checkout(bill_id: int, body: Checkout, db: Session = Depends(get_db)):
     items = db.query(BillItem).filter(BillItem.bill_id == bill_id).all()
     if not items:
         return fail(1003, "账单为空")
+
+    # 先整体校验库存，避免扣减到一半才发现不足
+    products = {}
+    for i in items:
+        p = db.get(Product, i.product_id)
+        if not p:
+            return fail(1001, "账单中存在已删除的商品")
+        if p.stock_in < i.quantity:
+            return fail(1002, f"{p.name} 库存不足", status=409)
+        products[i.product_id] = p
+
     try:
         for i in items:
-            p = db.get(Product, i.product_id)
-            if p.stock_in < i.quantity:
-                raise ValueError(f"{p.name} 库存不足")
+            p = products[i.product_id]
             sale_amt = float(i.unit_price) * i.quantity
             cost_amt = float(p.cost_price) * i.quantity
             profit = sale_amt - cost_amt
@@ -127,7 +143,9 @@ def checkout(bill_id: int, body: Checkout, db: Session = Depends(get_db)):
         bill.payment_method = body.payment_method
         bill.paid_at = datetime.now()
         db.commit()
-        return ok({"bill_no": bill.bill_no, "total": float(bill.total_amount)})
-    except Exception as e:
+    except Exception:
         db.rollback()
-        return fail(1002, str(e), status=409)
+        logger.exception("结算失败 bill_id=%s", bill_id)
+        return fail(1005, "结算失败，请稍后重试", status=500)
+
+    return ok({"bill_no": bill.bill_no, "total": float(bill.total_amount)})

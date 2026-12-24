@@ -21,6 +21,12 @@ const PAYMENTS = [
 ]
 const posted = computed(() => boxes.value.filter(b => b.product_id))
 
+const imgSize = ref({ w: 960, h: 500 })
+function onImgLoad(e: Event) {
+  const el = e.target as HTMLImageElement
+  imgSize.value = { w: el.naturalWidth || 960, h: el.naturalHeight || 500 }
+}
+
 onMounted(() => { bill.load() })
 
 function pickFile() {
@@ -69,13 +75,14 @@ async function upload(file: File) {
 }
 
 function boxStyle(b: any) {
-  // 后端返回 [x1,y1,x2,y2]，mock 坐标基于 960×500 的虚拟画布
+  // 后端返回原图像素坐标，与结算台统一按图片实际尺寸换算
   const [x1, y1, x2, y2] = b.box || [0, 0, 0, 0]
+  const { w, h } = imgSize.value
   return {
-    left: (x1 / 960 * 100) + '%',
-    top: (y1 / 500 * 100) + '%',
-    width: ((x2 - x1) / 960 * 100) + '%',
-    height: ((y2 - y1) / 500 * 100) + '%',
+    left: (x1 / w * 100) + '%',
+    top: (y1 / h * 100) + '%',
+    width: ((x2 - x1) / w * 100) + '%',
+    height: ((y2 - y1) / h * 100) + '%',
   }
 }
 
@@ -98,7 +105,12 @@ async function checkout() {
 
 async function takeAway() {
   const list = bill.items
-  if (list.length) await bill.removeItem(list[list.length - 1].id)
+  if (!list.length) return
+  try {
+    await bill.removeItem(list[list.length - 1].id)
+  } catch (e: any) {
+    err.value = '移除失败：' + (e?.response?.data?.message || e?.message || '请重试')
+  }
 }
 </script>
 
@@ -122,7 +134,7 @@ async function takeAway() {
       </div>
 
       <div v-else class="img-box">
-        <img :src="preview" class="img" alt="preview" />
+        <img :src="preview" class="img" alt="preview" @load="onImgLoad" />
         <div v-for="(b, i) in boxes" :key="i" class="dbox" :style="boxStyle(b)">
           <span>{{ b.name }} {{ (b.confidence * 100).toFixed(0) }}%</span>
         </div>
