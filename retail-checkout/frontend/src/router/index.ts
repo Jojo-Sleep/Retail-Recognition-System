@@ -1,15 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import CheckoutView from '../views/CheckoutView.vue'
-import UploadView from '../views/UploadView.vue'
-import ProductsView from '../views/ProductsView.vue'
-import ReportsView from '../views/ReportsView.vue'
 
 export default createRouter({
     history: createWebHistory(),
     routes: [
-        {path: '/', name: 'checkout', component: CheckoutView},
-        {path: '/upload', name: 'upload', component: UploadView},
-        {path: '/products', name: 'products', component: ProductsView},
-        {path: '/reports', name: 'reports', component: ReportsView}
+        {path: '/', name: 'checkout', component: () => import('../views/CheckoutView.vue')},
+        {path: '/upload', name: 'upload', component: () => import('../views/UploadView.vue')},
+        {path: '/products', name: 'products', component: () => import('../views/ProductsView.vue')},
+        {path: '/reports', name: 'reports', component: () => import('../views/ReportsView.vue')},
+        {path: '/:pathMatch(.*)*', redirect: '/'}
     ]
 })

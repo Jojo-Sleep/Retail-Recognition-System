@@ -8,3 +8,6 @@
 
 # Trae 工作目录缓存
 .workbuddy/
+
+# Office 临时锁文件
+~$*

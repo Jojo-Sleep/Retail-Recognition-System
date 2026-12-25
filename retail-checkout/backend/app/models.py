@@ -9,6 +9,7 @@ class Product(Base):
     name = Column(String(200), nullable=False)
     barcode = Column(String(64), unique=True)
     category = Column(String(64))
+    model_idx = Column(Integer, nullable=True, unique=True)  # best.pt 类别索引，识别匹配的稳定键
     sale_price = Column(Numeric(10, 2), default=0)
     cost_price = Column(Numeric(10, 2), default=0)
     stock_in   = Column(Integer, default=0)

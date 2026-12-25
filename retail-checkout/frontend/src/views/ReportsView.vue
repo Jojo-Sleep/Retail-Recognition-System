@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import api from '../api'
+import api, { getErrorMessage } from '../api'
 
 const PERIODS = [
   { value: 'today', label: '今日' },
@@ -8,13 +8,20 @@ const PERIODS = [
   { value: 'month', label: '本月' },
   { value: 'year', label: '本年' },
 ]
+type Growth = { sales: number | null; cost: number | null; profit: number | null }
+
 const period = ref('today')
-const summary = ref({ sales: 0, cost: 0, profit: 0, margin: 0 })
+const summary = ref({
+  sales: 0, cost: 0, profit: 0, margin: 0,
+  growth: { sales: null, cost: null, profit: null } as Growth,
+  margin_change: null as number | null,
+})
 const trend = ref<any[]>([])
 const profit = ref({ today: 0, week: 0, month: 0, year: 0 })
 const ranking = ref<any[]>([])
 const loading = ref(false)
 const err = ref('')
+let reqSeq = 0
 
 const currentLabel = computed(() => PERIODS.find(p => p.value === period.value)?.label || '')
 const maxSales = computed(() => Math.max(...trend.value.map(t => t.sales), 1))
@@ -23,7 +30,21 @@ function barHeight(v: number) {
   return Math.max(4, Math.round(v / maxSales.value * 100)) + '%'
 }
 
+function fmtGrowth(v?: number | null) {
+  if (v === null || v === undefined) return '环比 —'
+  return `环比 ${v >= 0 ? '+' : ''}${v.toFixed(1)}%`
+}
+function fmtMarginChange(v?: number | null) {
+  if (v === null || v === undefined) return '环比 —'
+  return `环比 ${v >= 0 ? '+' : ''}${v.toFixed(1)}pp`
+}
+function deltaClass(v?: number | null) {
+  if (v === null || v === undefined) return ''
+  return v >= 0 ? 'up' : 'down'
+}
+
 async function load() {
+  const seq = ++reqSeq
   loading.value = true
   err.value = ''
   try {
@@ -33,14 +54,21 @@ async function load() {
       api.get('/reports/profit'),
       api.get('/reports/ranking', { params: { period: period.value } }),
     ])
-    summary.value = s.data.data
+    if (seq !== reqSeq) return   // 丢弃过期响应，避免切换周期时旧数据覆盖新数据
+    const d = s.data.data || {}
+    summary.value = {
+      sales: d.sales ?? 0, cost: d.cost ?? 0, profit: d.profit ?? 0, margin: d.margin ?? 0,
+      growth: d.growth ?? { sales: null, cost: null, profit: null },
+      margin_change: d.margin_change ?? null,
+    }
     trend.value = t.data.data || []
     profit.value = p.data.data
     ranking.value = r.data.data || []
   } catch (e: any) {
-    err.value = '加载失败：' + (e?.message || '请检查后端')
+    if (seq !== reqSeq) return
+    err.value = '加载失败：' + getErrorMessage(e, '请检查后端')
   } finally {
-    loading.value = false
+    if (seq === reqSeq) loading.value = false
   }
 }
 
@@ -68,10 +96,22 @@ onMounted(load)
 
     <!-- KPI -->
     <div class="kpi">
-      <div class="k"><span>销售额</span><b class="mono">¥ {{ summary.sales.toFixed(2) }}</b></div>
-      <div class="k"><span>销售成本</span><b class="mono">¥ {{ summary.cost.toFixed(2) }}</b></div>
-      <div class="k"><span>毛利润</span><b class="mono">¥ {{ summary.profit.toFixed(2) }}</b></div>
-      <div class="k"><span>毛利率</span><b class="mono">{{ summary.margin.toFixed(1) }}%</b></div>
+      <div class="k">
+        <span>销售额</span><b class="mono">¥ {{ summary.sales.toFixed(2) }}</b>
+        <em class="mono" :class="deltaClass(summary.growth.sales)">{{ fmtGrowth(summary.growth.sales) }}</em>
+      </div>
+      <div class="k">
+        <span>销售成本</span><b class="mono">¥ {{ summary.cost.toFixed(2) }}</b>
+        <em class="mono" :class="deltaClass(summary.growth.cost)">{{ fmtGrowth(summary.growth.cost) }}</em>
+      </div>
+      <div class="k">
+        <span>毛利润</span><b class="mono">¥ {{ summary.profit.toFixed(2) }}</b>
+        <em class="mono" :class="deltaClass(summary.growth.profit)">{{ fmtGrowth(summary.growth.profit) }}</em>
+      </div>
+      <div class="k">
+        <span>毛利率</span><b class="mono">{{ summary.margin.toFixed(1) }}%</b>
+        <em class="mono" :class="deltaClass(summary.margin_change)">{{ fmtMarginChange(summary.margin_change) }}</em>
+      </div>
     </div>
 
     <div class="two">
@@ -130,12 +170,15 @@ onMounted(load)
 .k { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 .k span { display: block; font-size: 12px; color: var(--sub); }
 .k b { display: block; font-size: 20px; margin-top: 6px; font-weight: 700; }
+.k em { display: block; font-style: normal; font-size: 11px; margin-top: 4px; color: var(--muted); }
+.k em.up { color: var(--green); }
+.k em.down { color: var(--red); }
 .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .panel-head { margin-bottom: 12px; }
 .panel-head h3 { margin: 0; font-size: 14px; }
-.chart { display: flex; align-items: flex-end; gap: 10px; height: 170px; padding-top: 10px; }
-.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.chart { display: flex; align-items: flex-end; gap: 4px; height: 170px; padding-top: 10px; overflow-x: auto; }
+.bar-wrap { flex: 1 0 20px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
 .bar { width: 100%; max-width: 34px; background: #22262c; border-radius: 4px 4px 0 0; transition: height .3s; }
 .bar-label { font-size: 10px; color: var(--muted); margin-top: 6px; white-space: nowrap; }
 .p-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
