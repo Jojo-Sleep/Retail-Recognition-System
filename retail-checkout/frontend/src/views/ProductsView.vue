@@ -47,16 +47,84 @@ const formErr = ref('')
 const deleteTarget = ref<any>(null)
 const deleteBusy = ref(false)
 
-async function load() {
+type CacheEntry = { items: any[]; total: number }
+const pageCache = new Map<string, CacheEntry>()
+const inflight = new Map<string, Promise<CacheEntry>>()
+let cacheEpoch = 0
+
+function makeKey(kw: string, cat: string, p: number) {
+  return `${kw}\u0000${cat}\u0000${p}\u0000${pageSize}`
+}
+
+function clearPageCache() {
+  cacheEpoch++
+  pageCache.clear()
+  inflight.clear()
+}
+
+function fetchPage(kw: string, cat: string, p: number, force = false): Promise<CacheEntry> {
+  const key = makeKey(kw, cat, p)
+  if (!force) {
+    const cached = pageCache.get(key)
+    if (cached) return Promise.resolve(cached)
+    const pending = inflight.get(key)
+    if (pending) return pending
+  }
+  const epoch = cacheEpoch
+  const promise = api.get('/products', {
+    params: { keyword: kw, category: cat, page: p, page_size: pageSize },
+  }).then(({ data }) => {
+    const entry: CacheEntry = { items: data.data.items || [], total: data.data.total || 0 }
+    if (epoch === cacheEpoch) pageCache.set(key, entry)
+    return entry
+  }).finally(() => {
+    if (inflight.get(key) === promise) inflight.delete(key)
+  })
+  inflight.set(key, promise)
+  return promise
+}
+
+// 后台预取相邻页，翻页时直接命中缓存
+function prefetchAround(kw: string, cat: string, center: number, totalCount: number) {
+  const totalP = Math.max(1, Math.ceil(totalCount / pageSize))
+  for (const p of [center - 1, center + 1]) {
+    if (p < 1 || p > totalP) continue
+    const key = makeKey(kw, cat, p)
+    if (pageCache.has(key) || inflight.has(key)) continue
+    fetchPage(kw, cat, p).catch(() => {})
+  }
+}
+
+function prefetchPage(p: number) {
+  if (p < 1 || p > totalPages.value) return
+  const kw = keyword.value
+  const cat = category.value
+  const key = makeKey(kw, cat, p)
+  if (pageCache.has(key) || inflight.has(key)) return
+  fetchPage(kw, cat, p).catch(() => {})
+}
+
+async function load(force = false) {
   const seq = ++reqSeq
+  const targetPage = page.value
+  const kw = keyword.value
+  const cat = category.value
+  const key = makeKey(kw, cat, targetPage)
+  const cached = !force ? pageCache.get(key) : undefined
+  if (cached) {
+    list.value = cached.items
+    total.value = cached.total
+    loading.value = false
+    prefetchAround(kw, cat, targetPage, cached.total)
+    return
+  }
   loading.value = true
   try {
-    const { data } = await api.get('/products', {
-      params: { keyword: keyword.value, category: category.value, page: page.value, page_size: pageSize },
-    })
+    const entry = await fetchPage(kw, cat, targetPage, force)
     if (seq !== reqSeq) return   // 丢弃过期响应，避免旧结果覆盖新搜索
-    list.value = data.data.items || []
-    total.value = data.data.total || 0
+    list.value = entry.items
+    total.value = entry.total
+    prefetchAround(kw, cat, targetPage, entry.total)
   } catch (e: any) {
     if (seq !== reqSeq) return
     toast.error('加载失败：' + getErrorMessage(e, '请检查后端'))
@@ -81,12 +149,23 @@ async function loadCategories(): Promise<boolean> {
 }
 
 function search() {
+  clearPageCache()
+  page.value = 1
+  load()
+}
+
+function resetFilters() {
+  if (!keyword.value && !category.value && page.value === 1) return
+  keyword.value = ''
+  category.value = ''
+  jumpPage.value = ''
+  clearPageCache()
   page.value = 1
   load()
 }
 
 function goPage(p: number) {
-  if (p < 1 || p > totalPages.value) return
+  if (p < 1 || p > totalPages.value || p === page.value) return
   page.value = p
   load()
 }
@@ -159,6 +238,7 @@ async function confirmDelete() {
     // 先刷新分类：若该分类已空会自动切回「全部分类」，再按新条件加载列表
     const categoryReset = await loadCategories()
     if (categoryReset) page.value = 1
+    clearPageCache()
     await load()
   } catch (e: any) {
     toast.error('删除失败：' + getErrorMessage(e))
@@ -200,6 +280,7 @@ async function save() {
     resetForm()
     const categoryReset = await loadCategories()
     if (categoryReset) page.value = 1
+    clearPageCache()
     await load()
   } catch (e: any) {
     toast.error('保存失败：' + getErrorMessage(e))
@@ -235,10 +316,20 @@ onUnmounted(() => {
           <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
         </select>
         <button class="btn sm" @click="search">搜索</button>
+        <button class="btn sm ghost" title="清空搜索与分类筛选" @click="resetFilters">重置</button>
         <button class="btn sm ghost" @click="openCreate">＋ 新增商品</button>
       </div>
 
-      <table class="tbl">
+      <table class="tbl" :class="{ fetching: loading }">
+        <colgroup>
+          <col style="width: 30%" />
+          <col style="width: 16%" />
+          <col style="width: 10%" />
+          <col style="width: 10%" />
+          <col style="width: 10%" />
+          <col style="width: 11%" />
+          <col style="width: 13%" />
+        </colgroup>
         <thead>
           <tr>
             <th>商品名称</th><th>条码</th><th>分类</th>
@@ -246,12 +337,12 @@ onUnmounted(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-if="loading"><td colspan="7" class="empty">加载中…</td></tr>
+          <tr v-if="loading && !list.length"><td colspan="7" class="empty">加载中…</td></tr>
           <tr v-else-if="!list.length"><td colspan="7" class="empty">没有匹配的商品</td></tr>
           <tr v-for="p in list" :key="p.id" :class="{ editing: editingId === p.id }">
-            <td>{{ p.name }}</td>
-            <td class="mono">{{ p.barcode || '—' }}</td>
-            <td>{{ p.category || '—' }}</td>
+            <td :title="p.name">{{ p.name }}</td>
+            <td class="mono" :title="p.barcode || ''">{{ p.barcode || '—' }}</td>
+            <td :title="p.category || ''">{{ p.category || '—' }}</td>
             <td class="mono r">¥{{ p.sale_price.toFixed(2) }}</td>
             <td class="mono r">¥{{ p.cost_price.toFixed(2) }}</td>
             <td class="mono r">{{ p.stock_in }} / {{ p.sold }}</td>
@@ -277,7 +368,8 @@ onUnmounted(() => {
       <div class="pager">
         <span class="sub">共 {{ total }} 条记录</span>
         <div class="pager-btns">
-          <button class="pg nav" :disabled="page <= 1" aria-label="上一页" @click="goPage(page - 1)">
+          <button class="pg nav" :disabled="page <= 1" aria-label="上一页"
+                  @mouseenter="prefetchPage(page - 1)" @click="goPage(page - 1)">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M15 18l-6-6 6-6" />
@@ -285,10 +377,12 @@ onUnmounted(() => {
           </button>
           <template v-for="(item, idx) in pagerItems" :key="idx">
             <button v-if="item.type === 'ellipsis'" class="pg ellipsis" :title="`跳转到第 ${item.target} 页`"
-                    aria-label="更多页码" @click="goPage(item.target)">···</button>
-            <button v-else class="pg" :class="{ active: item.page === page }" @click="goPage(item.page)">{{ item.page }}</button>
+                    aria-label="更多页码" @mouseenter="prefetchPage(item.target)" @click="goPage(item.target)">···</button>
+            <button v-else class="pg" :class="{ active: item.page === page }"
+                    @mouseenter="prefetchPage(item.page)" @click="goPage(item.page)">{{ item.page }}</button>
           </template>
-          <button class="pg nav" :disabled="page >= totalPages" aria-label="下一页" @click="goPage(page + 1)">
+          <button class="pg nav" :disabled="page >= totalPages" aria-label="下一页"
+                  @mouseenter="prefetchPage(page + 1)" @click="goPage(page + 1)">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 18l6-6-6-6" />
@@ -388,15 +482,16 @@ onUnmounted(() => {
 .btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
 .btn.sm { padding: 8px 14px; white-space: nowrap; }
 .btn.block { width: 100%; margin-top: 10px; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.tbl th { text-align: left; background: #F7F8FA; color: var(--sub); font-weight: 500; padding: 8px; white-space: nowrap; }
-.tbl td { padding: 9px 8px; border-bottom: 1px solid var(--line); }
+.tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; }
+.tbl th { text-align: left; background: #F7F8FA; color: var(--sub); font-weight: 500; padding: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbl td { padding: 9px 8px; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl.fetching tbody { opacity: .55; pointer-events: none; transition: opacity .15s ease; }
 .tbl .r { text-align: right; }
 .tbl tr.editing td { background: var(--green-bg); }
 .empty { text-align: center; color: var(--muted); padding: 20px 0; }
 .link { border: none; background: none; color: var(--ink); text-decoration: underline; cursor: pointer; font-size: 12.5px; }
 .ops { display: flex; align-items: center; justify-content: flex-end; gap: 16px; white-space: nowrap; }
-.tbl .ops-head { text-align: right; width: 120px; }
+.tbl .ops-head { text-align: right; }
 .icon-btn {
   width: 26px; height: 26px; padding: 0;
   border: none; background: transparent; border-radius: 6px;
