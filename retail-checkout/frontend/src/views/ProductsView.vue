@@ -7,6 +7,7 @@ const list = ref<any[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = 10
+const jumpPage = ref('')
 const keyword = ref('')
 const category = ref('')
 const categories = ref<string[]>([])
@@ -14,6 +15,27 @@ const loading = ref(false)
 let reqSeq = 0
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+
+// 分页按钮序列：首尾始终显示，中间按当前页展示邻近页码；省略号可点击快速跳页
+type PageItem = { type: 'page'; page: number } | { type: 'ellipsis'; target: number }
+const pagerItems = computed<PageItem[]>(() => {
+  const totalP = totalPages.value
+  const cur = page.value
+  const pageItem = (p: number): PageItem => ({ type: 'page', page: p })
+  const ellipsis = (target: number): PageItem => ({ type: 'ellipsis', target })
+  if (totalP <= 7) return Array.from({ length: totalP }, (_, i) => pageItem(i + 1))
+  if (cur <= 4) {
+    return [1, 2, 3, 4, 5, 6].map(pageItem)
+      .concat(ellipsis(Math.min(totalP - 1, Math.max(7, cur + 5))), pageItem(totalP))
+  }
+  if (cur >= totalP - 3) {
+    return [pageItem(1), ellipsis(Math.max(2, Math.min(totalP - 6, cur - 5)))]
+      .concat([totalP - 5, totalP - 4, totalP - 3, totalP - 2, totalP - 1, totalP].map(pageItem))
+  }
+  return [pageItem(1), ellipsis(Math.max(2, cur - 5))]
+    .concat([cur - 2, cur - 1, cur, cur + 1, cur + 2].map(pageItem))
+    .concat(ellipsis(Math.min(totalP - 1, cur + 5)), pageItem(totalP))
+})
 
 const modalOpen = ref(false)
 const nameInput = ref<HTMLInputElement>()
@@ -66,6 +88,19 @@ function search() {
 function goPage(p: number) {
   if (p < 1 || p > totalPages.value) return
   page.value = p
+  load()
+}
+
+function jumpToPage() {
+  const raw = jumpPage.value.trim()
+  const n = Number(raw)
+  if (!raw || !Number.isInteger(n) || n < 1 || n > totalPages.value) {
+    toast.error(`请输入 1–${totalPages.value} 之间的页码`)
+    return
+  }
+  jumpPage.value = ''
+  if (n === page.value) return
+  page.value = n
   load()
 }
 
@@ -240,10 +275,31 @@ onUnmounted(() => {
       </table>
 
       <div class="pager">
-        <span class="sub">第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 条</span>
+        <span class="sub">共 {{ total }} 条记录</span>
         <div class="pager-btns">
-          <button class="pg" :disabled="page <= 1" @click="goPage(page - 1)">上一页</button>
-          <button class="pg" :disabled="page >= totalPages" @click="goPage(page + 1)">下一页</button>
+          <button class="pg nav" :disabled="page <= 1" aria-label="上一页" @click="goPage(page - 1)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <template v-for="(item, idx) in pagerItems" :key="idx">
+            <button v-if="item.type === 'ellipsis'" class="pg ellipsis" :title="`跳转到第 ${item.target} 页`"
+                    aria-label="更多页码" @click="goPage(item.target)">···</button>
+            <button v-else class="pg" :class="{ active: item.page === page }" @click="goPage(item.page)">{{ item.page }}</button>
+          </template>
+          <button class="pg nav" :disabled="page >= totalPages" aria-label="下一页" @click="goPage(page + 1)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+          <span class="jump-box">
+            前往
+            <input v-model="jumpPage" class="pg-input" type="text" inputmode="numeric"
+                   placeholder="页码" aria-label="跳转到指定页" title="输入页码后按回车跳转" @keyup.enter="jumpToPage" />
+            页
+          </span>
         </div>
       </div>
     </div>
@@ -348,10 +404,28 @@ onUnmounted(() => {
   color: var(--muted); cursor: pointer;
 }
 .icon-btn.danger:hover { background: #FFF1F0; color: var(--red); }
-.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-.pager-btns { display: flex; gap: 6px; }
-.pg { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
-.pg:disabled { opacity: .4; cursor: not-allowed; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.pager-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pg {
+  min-width: 30px; height: 30px; padding: 0 9px;
+  border: 1px solid transparent; background: #F3F4F6; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12.5px; color: var(--ink); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.pg:hover:not(:disabled):not(.active) { background: #E7E9ED; }
+.pg.active { background: var(--ink); color: #fff; font-weight: 600; }
+.pg:disabled { opacity: .35; cursor: not-allowed; }
+.pg.nav { padding: 0; }
+.pg.ellipsis { padding: 0 6px; color: var(--sub); font-size: 11px; letter-spacing: 1px; }
+.pg.ellipsis:hover { color: var(--ink); }
+.jump-box { display: flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; color: var(--sub); white-space: nowrap; }
+.pg-input {
+  width: 56px; height: 30px; border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 6px; font-size: 12px; text-align: center; color: var(--ink);
+  background: #fff; outline: none;
+}
+.pg-input:focus { border-color: #c7cbd1; }
 .field { margin-bottom: 11px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field label { display: block; font-size: 11px; color: var(--sub); margin-bottom: 4px; }
