@@ -6,6 +6,7 @@ const navs = [
   {path: '/', label: '结算台'},
   {path: '/products', label: '商品管理'},
   {path: '/reports', label: '经营报表'},
+  {path: '/history', label: '历史账单'},
 ]
 function isActive(p: string){
   if(p ==='/') return route.path === '/' || route.path === '/upload'

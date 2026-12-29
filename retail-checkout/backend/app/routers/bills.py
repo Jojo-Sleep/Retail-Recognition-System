@@ -1,7 +1,7 @@
 import logging
 import uuid
-from datetime import datetime
-from fastapi import APIRouter, Depends
+from datetime import datetime, timedelta
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -36,6 +36,71 @@ def create_bill(db: Session = Depends(get_db)):
     db.refresh(bill)
     return ok({"id": bill.id, "bill_no": bill.bill_no})
 
+# 历史账单列表（仅已结算账单，支持单号搜索与结算日期筛选）
+@router.get("")
+def list_bills(
+    keyword: str = '',
+    start_date: str = '',
+    end_date: str = '',
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    conds = [Bill.status == 'paid']
+    kw = keyword.strip()
+    if kw:
+        conds.append(Bill.bill_no.like(f"%{kw}%"))
+    # 日期筛选按结算时间，异常数据（paid_at 为空）用创建时间兜底
+    t = func.coalesce(Bill.paid_at, Bill.created_at)
+    if start_date:
+        try:
+            start = datetime.strptime(start_date, '%Y-%m-%d')
+        except ValueError:
+            return fail(1006, "开始日期格式应为 YYYY-MM-DD")
+        conds.append(t >= start)
+    if end_date:
+        try:
+            end = datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1)
+        except ValueError:
+            return fail(1006, "结束日期格式应为 YYYY-MM-DD")
+        conds.append(t < end)
+
+    total = db.query(func.count(Bill.id)).filter(*conds).scalar() or 0
+    amount = float(db.query(
+        func.coalesce(func.sum(Bill.total_amount), 0)
+    ).filter(*conds).scalar() or 0)
+    bills = (db.query(Bill).filter(*conds)
+             .order_by(t.desc(), Bill.id.desc())
+             .offset((page - 1) * page_size).limit(page_size).all())
+
+    counts = {}
+    ids = [b.id for b in bills]
+    if ids:
+        counts = dict(
+            db.query(BillItem.bill_id, func.coalesce(func.sum(BillItem.quantity), 0))
+            .filter(BillItem.bill_id.in_(ids)).group_by(BillItem.bill_id).all()
+        )
+
+    def _fmt(dt):
+        return dt.strftime('%Y-%m-%d %H:%M:%S') if dt else None
+
+    return ok({
+        "total": int(total),
+        "total_amount": round(amount, 2),
+        "page": page,
+        "page_size": page_size,
+        "items": [{
+            "id": b.id,
+            "bill_no": b.bill_no,
+            "status": b.status,
+            "payment_method": b.payment_method,
+            "total_amount": float(b.total_amount),
+            "item_count": int(counts.get(b.id, 0)),
+            "created_at": _fmt(b.created_at),
+            "paid_at": _fmt(b.paid_at),
+        } for b in bills],
+    })
+
 # 获取账单详情
 @router.get("/{bill_id}")
 def get_bill(bill_id: int, db: Session = Depends(get_db)):
@@ -52,6 +117,8 @@ def get_bill(bill_id: int, db: Session = Depends(get_db)):
         "id": bill.id, "bill_no": bill.bill_no,
         "status": bill.status, "payment_method": bill.payment_method,
         "total_amount": float(bill.total_amount),
+        "created_at": bill.created_at.strftime('%Y-%m-%d %H:%M:%S') if bill.created_at else None,
+        "paid_at": bill.paid_at.strftime('%Y-%m-%d %H:%M:%S') if bill.paid_at else None,
         "items": [{
             "id": i.id, "product_id": i.product_id,
             "product_name": products[i.product_id].name if i.product_id in products else "",
